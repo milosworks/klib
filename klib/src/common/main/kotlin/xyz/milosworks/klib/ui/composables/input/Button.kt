@@ -1,44 +1,88 @@
 package xyz.milosworks.klib.ui.composables.input
 
 import androidx.compose.runtime.*
-import net.minecraft.client.Minecraft
+import kotlin.time.Duration.Companion.milliseconds
 import net.minecraft.client.gui.GuiGraphics
-import org.lwjgl.glfw.GLFW
+import xyz.milosworks.klib.ui.animation.AnimationSpec
+import xyz.milosworks.klib.ui.animation.Easings
+import xyz.milosworks.klib.ui.animation.animateIntAsState
 import xyz.milosworks.klib.ui.base.UINode
-import xyz.milosworks.klib.ui.composables.theme.LocalTheme
 import xyz.milosworks.klib.ui.composables.theme.TextureStates
+import xyz.milosworks.klib.ui.composables.theme.WidgetState
+import xyz.milosworks.klib.ui.interaction.MutableInteractionSource
+import xyz.milosworks.klib.ui.interaction.collectIsHoveredAsState
+import xyz.milosworks.klib.ui.interaction.collectIsPressedAsState
 import xyz.milosworks.klib.ui.layout.Layout
-import xyz.milosworks.klib.ui.layout.LayoutNode
 import xyz.milosworks.klib.ui.layout.containers.Box
 import xyz.milosworks.klib.ui.layout.containers.BoxMeasurePolicy
 import xyz.milosworks.klib.ui.layout.measure.Renderer
 import xyz.milosworks.klib.ui.layout.primitive.Alignment
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.debug
-import xyz.milosworks.klib.ui.modifiers.input.PointerEventType
-import xyz.milosworks.klib.ui.modifiers.input.onPointerEvent
-import xyz.milosworks.klib.ui.modifiers.layout.sizeIn
-import xyz.milosworks.klib.ui.utils.extensions.drawThemeState
+import xyz.milosworks.klib.ui.modifiers.input.PointerIcon
+import xyz.milosworks.klib.ui.modifiers.input.clickable
+import xyz.milosworks.klib.ui.modifiers.input.hoverable
+import xyz.milosworks.klib.ui.modifiers.input.pointerHoverIcon
+import xyz.milosworks.klib.ui.modifiers.position.offset
+import xyz.milosworks.klib.ui.modifiers.position.padding.PaddingValues
+import xyz.milosworks.klib.ui.modifiers.position.padding.padding
+import xyz.milosworks.klib.ui.theme.LocalTheme
+import xyz.milosworks.klib.ui.theme.ThemeVariants
+import xyz.milosworks.klib.ui.theme.minSize
+import xyz.milosworks.klib.ui.util.extensions.drawPainter
+import xyz.milosworks.klib.ui.util.extensions.invoke
 
+/** Defaults used by [Button]. */
+object ButtonDefaults {
+    /** Space between a button's edge and its content, sized to match vanilla's 20px-tall button. */
+    val ContentPadding = PaddingValues(left = 8, right = 8, top = 5, bottom = 5)
+}
+
+/**
+ * A button drawn with the current theme. It moves down a pixel while it is pressed. To make one with
+ * another look, use [clickable] and [hoverable] on any composable.
+ *
+ * @param texture Name of the theme to draw it with.
+ * @param variant Variant of that theme. See [ThemeVariants].
+ * @param interactionSource Where presses and hovers are reported. Pass one to react to them from outside.
+ */
 @Composable
 fun Button(
-    onClick: (UINode) -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     texture: String = "button",
+    variant: String = ThemeVariants.DEFAULT,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit = {}
 ) {
     val theme = LocalTheme.current
     val composableTheme = theme.getComposableTheme(texture)
+    val measurePolicy = remember { BoxMeasurePolicy(Alignment.Center) }
 
-    ButtonCore(
-        onClick,
-        modifier,
-        enabled
-    ) { isHovered, isPressed ->
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val isHovered by source.collectIsHoveredAsState()
+    val isPressed by source.collectIsPressedAsState()
+
+    Box(
+        modifier = Modifier
+            .debug("Enabled: $enabled")
+            .clickable(source, enabled, onClick)
+            .hoverable(source, enabled)
+            .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
+            .then(modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        val pressOffset by animateIntAsState(
+            targetValue = if (isPressed) 1 else 0,
+            animationSpec = AnimationSpec(durationMillis = 90.milliseconds, easing = Easings.OutCubic),
+        )
+
         Layout(
+            name = "Button",
             content = content,
-            measurePolicy = BoxMeasurePolicy(Alignment.Center),
+            measurePolicy = measurePolicy,
             renderer = object : Renderer {
                 override fun render(
                     node: UINode,
@@ -48,109 +92,22 @@ fun Button(
                     mouseX: Int,
                     mouseY: Int,
                     partialTick: Float
-                ) {
-                    val state = composableTheme.getState(
-                        when {
-                            !enabled -> TextureStates.DISABLED
-                            isPressed && composableTheme.hasState(
-                                TextureStates.CLICKED,
-                                theme.mode
-                            ) -> TextureStates.CLICKED
-
-                            isHovered -> TextureStates.HOVERED
-                            else -> TextureStates.DEFAULT
-                        },
-                        theme.mode
+                ) = guiGraphics {
+                    val stateKey = WidgetState.resolve(
+                        composableTheme, variant,
+                        WidgetState.clicked(isPressed), WidgetState.hovered(isHovered),
+                        enabled = enabled,
                     )
+                    node.renderState = stateKey
+                    val painter = composableTheme.getPainter(stateKey, variant)
 
-                    guiGraphics.drawThemeState(state, x, y, node.width, node.height)
-
-                    return super.render(
-                        node,
-                        x,
-                        y,
-                        guiGraphics,
-                        mouseX,
-                        mouseY,
-                        partialTick
-                    )
+                    drawPainter(painter, x, y, node.width, node.height)
                 }
             },
-            modifier = modifier.apply {
-                if (!composableTheme.isNinepatch) with(composableTheme.states["default"]!!) {
-                    sizeIn(
-                        minWidth = textureSize.width,
-                        minHeight = textureSize.height
-                    )
-                }
-            }
+            // `modifier` already went to the outer Box
+            modifier = composableTheme.getPainter(TextureStates.DEFAULT, variant).minSize()
+                .padding(contentPadding)
+                .offset(x = 0, y = pressOffset)
         )
     }
-}
-
-@Composable
-fun ButtonCore(
-    onClick: (UINode) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    content: @Composable (isHovered: Boolean, isPressed: Boolean) -> Unit
-) {
-    var hovered by remember { mutableStateOf(false) }
-    var pressed by remember { mutableStateOf(false) }
-
-    Box(
-        modifier = Modifier
-            .debug(
-                "Hovered: $hovered",
-                "Clicked: $pressed",
-                "Enabled: $enabled",
-            )
-            .onPointerEvent<UINode>(PointerEventType.ENTER) { _, e ->
-                if (!enabled) return@onPointerEvent
-
-                hovered = true
-
-                GLFW.glfwSetCursor(
-                    Minecraft.getInstance().window.window,
-                    GLFW.glfwCreateStandardCursor(GLFW.GLFW_HAND_CURSOR)
-                )
-
-                e.consume()
-            }
-            .onPointerEvent<UINode>(PointerEventType.EXIT) { _, e ->
-                if (!enabled) return@onPointerEvent
-
-                hovered = false
-
-                GLFW.glfwSetCursor(
-                    Minecraft.getInstance().window.window,
-                    GLFW.glfwCreateStandardCursor(GLFW.GLFW_ARROW_CURSOR)
-                )
-
-                e.consume()
-            }
-            .onPointerEvent<UINode>(PointerEventType.PRESS) { node, e ->
-                if (enabled) {
-                    pressed = true
-                    onClick(node)
-                    e.consume()
-                }
-            }
-            .onPointerEvent<LayoutNode>(PointerEventType.GLOBAL_RELEASE) { node, e ->
-                if (enabled) pressed = false
-
-//                if (!node.isBounded(
-//                        e.mouseX.toInt(),
-//                        e.mouseY.toInt()
-//                    )
-//                ) {
-//                    hovered = false
-//                    GLFW.glfwSetCursor(
-//                        Minecraft.getInstance().window.window,
-//                        GLFW.glfwCreateStandardCursor(GLFW.GLFW_ARROW_CURSOR)
-//                    )
-//                }
-            }
-                then modifier
-    ) { content(hovered, pressed) }
 }

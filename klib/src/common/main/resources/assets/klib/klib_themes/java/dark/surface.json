@@ -1,0 +1,21 @@
+{
+  "states": {
+    "default": {
+      "texture": "klib:java/surface_dark",
+      "texture_size": {
+        "width": 16,
+        "height": 16
+      },
+      "width": 16,
+      "height": 16
+    }
+  },
+  "variants": {
+    "inset": {
+      "default": {
+        "texture": "klib:java/surface_inset_dark"
+      }
+    }
+  }
+}
+

@@ -1,0 +1,25 @@
+{
+  "states": {
+    "default": {
+      "texture": "klib:java/switch_track",
+      "texture_size": {
+        "width": 34,
+        "height": 18
+      },
+      "width": 34,
+      "height": 18
+    },
+    "hovered": {
+      "texture": "klib:java/switch_track_hovered"
+    },
+    "clicked": {
+      "texture": "klib:java/switch_track_clicked"
+    },
+    "clicked_and_hovered": {
+      "texture": "klib:java/switch_track_clicked_and_hovered"
+    },
+    "disabled": {
+      "texture": "klib:java/switch_track_disabled"
+    }
+  }
+}

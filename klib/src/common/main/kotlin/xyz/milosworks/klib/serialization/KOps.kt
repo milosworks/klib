@@ -8,6 +8,7 @@ import kotlinx.serialization.json.*
 import net.benwoodworth.knbt.*
 import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.NumericTag
+import net.peanuuutz.tomlkt.*
 import java.math.BigDecimal
 import java.nio.ByteBuffer
 import java.util.*
@@ -17,8 +18,12 @@ import java.util.stream.IntStream
 import java.util.stream.LongStream
 import java.util.stream.Stream
 
-/** @suppress */
+/**
+ * [DynamicOps] for the JSON of kotlinx.serialization, the TOML of tomlkt and the NBT of knbt, so that a
+ * [Codec][com.mojang.serialization.Codec] can read and write them.
+ */
 object KOps {
+    /** [DynamicOps] over [JsonElement]. */
     object Json : DynamicOps<JsonElement> {
         override fun empty(): JsonElement = JsonNull
 
@@ -187,6 +192,187 @@ object KOps {
         }
     }
 
+    /** [DynamicOps] over [TomlElement]. */
+    object Toml : DynamicOps<TomlElement> {
+        private fun Number.toTomlElement(): TomlElement {
+            return when (this) {
+                is Byte -> TomlLiteral(this)
+                is Short -> TomlLiteral(this)
+                is Int -> TomlLiteral(this)
+                is Long -> TomlLiteral(this)
+                is Float -> TomlLiteral(this)
+                is Double -> TomlLiteral(this)
+                else -> error("Unsupported class: ${this::class.simpleName}")
+            }
+        }
+
+        override fun empty(): TomlElement = TomlNull
+
+        override fun <U : Any> convertTo(outOps: DynamicOps<U>, input: TomlElement): U {
+            if (input is TomlTable)
+                return convertMap(outOps, input)
+            if (input is TomlArray)
+                return convertList(outOps, input)
+            if (input is TomlNull)
+                return outOps.empty()
+            val literal = input.asTomlLiteral()
+            if (literal.type == TomlLiteral.Type.String)
+                return outOps.createString(literal.toString())
+            if (literal.type == TomlLiteral.Type.Boolean)
+                return outOps.createBoolean(literal.toBoolean())
+            val decimal = BigDecimal(literal.content)
+            try {
+                return when (val long = decimal.longValueExact()) {
+                    long.toByte().toLong() -> outOps.createByte(long.toByte())
+                    long.toShort().toLong() -> outOps.createShort(long.toShort())
+                    long.toInt().toLong() -> outOps.createInt(long.toInt())
+                    else -> outOps.createLong(long)
+                }
+            } catch (e: ArithmeticException) {
+                return when (val double = decimal.toDouble()) {
+                    double.toFloat().toDouble() -> outOps.createFloat(double.toFloat())
+                    else -> outOps.createDouble(double)
+                }
+            }
+        }
+
+        override fun getNumberValue(input: TomlElement): DataResult<Number> {
+            val literal = input.asTomlLiteral()
+            try {
+                val decimal = BigDecimal(literal.content)
+
+                return try {
+                    when (val long = decimal.longValueExact()) {
+                        long.toByte().toLong() -> DataResult.success(long.toByte())
+                        long.toShort().toLong() -> DataResult.success(long.toShort())
+                        long.toInt().toLong() -> DataResult.success(long.toInt())
+                        else -> DataResult.success(long)
+                    }
+                } catch (e: ArithmeticException) {
+                    when (val double = decimal.toDouble()) {
+                        double.toFloat().toDouble() -> DataResult.success(double.toFloat())
+                        else -> DataResult.success(double)
+                    }
+                }
+            } catch (e: NumberFormatException) {
+                return DataResult.error { "Not a number: $input" }
+            }
+        }
+
+        override fun createNumeric(i: Number): TomlElement {
+            return i.toTomlElement()
+        }
+
+        override fun getBooleanValue(input: TomlElement): DataResult<Boolean> {
+            val literal = input.asTomlLiteral()
+            return if (literal.type == TomlLiteral.Type.Boolean)
+                DataResult.success(literal.toBoolean())
+            else
+                DataResult.error { "Not a boolean: $input" }
+        }
+
+        override fun createBoolean(value: Boolean): TomlElement {
+            return TomlLiteral(value)
+        }
+
+        override fun getStringValue(input: TomlElement): DataResult<String> {
+            val literal = input.asTomlLiteral()
+            return if (literal.type == TomlLiteral.Type.String)
+                DataResult.success(literal.toString())
+            else
+                DataResult.error { "Not a string: $input" }
+        }
+
+        override fun createString(value: String): TomlElement {
+            return TomlLiteral(value)
+        }
+
+        override fun mergeToList(list: TomlElement, value: TomlElement): DataResult<TomlElement> {
+            if (list !is TomlArray && list != empty())
+                return DataResult.error({ "mergeToList called with not a list: $list" }, list)
+            if (list != empty()) {
+                return DataResult.success(TomlArray(list.asTomlArray().plus(value)))
+            }
+            return DataResult.success(TomlArray(value))
+        }
+
+        override fun mergeToMap(map: TomlElement, key: TomlElement, value: TomlElement): DataResult<TomlElement> {
+            if (map !is TomlTable && map != empty())
+                return DataResult.error({ "mergeToMap called with not a map: $map" }, map)
+            if (key !is TomlLiteral || key.asTomlLiteral().type != TomlLiteral.Type.String)
+                return DataResult.error({ "key is not a string: $key" }, map)
+            if (map != empty()) {
+                return DataResult.success(TomlTable(map.asTomlTable().plus(mapOf(key.content to value))))
+            }
+            return DataResult.success(TomlTable(mapOf(key.content to value)))
+        }
+
+        override fun getMapValues(input: TomlElement): DataResult<Stream<Pair<TomlElement, TomlElement>>> {
+            if (input !is TomlTable) return DataResult.error { "Not a toml table: $input" }
+            return DataResult.success(
+                input.entries.stream().map { (key, value) -> Pair(createString(key), value) })
+        }
+
+        override fun getMapEntries(input: TomlElement): DataResult<Consumer<BiConsumer<TomlElement, TomlElement>>> {
+            if (input !is TomlTable) return DataResult.error { "Not a toml table: $input" }
+            return DataResult.success(Consumer { c ->
+                input.entries.forEach { entry -> c.accept(createString(entry.key), entry.value) }
+            })
+        }
+
+        override fun getMap(input: TomlElement): DataResult<MapLike<TomlElement>> {
+            if (input !is TomlTable) return DataResult.error { "Not a toml table: $input" }
+            return DataResult.success(object : MapLike<TomlElement> {
+                override fun get(key: TomlElement): TomlElement? {
+                    return input[key]
+                }
+
+                override fun get(key: String): TomlElement? {
+                    return input[key]
+                }
+
+                override fun entries(): Stream<Pair<TomlElement, TomlElement>> {
+                    return input.entries.stream()
+                        .map { (key, value) -> Pair(createString(key), value) }
+                }
+            })
+        }
+
+        override fun createMap(map: Stream<Pair<TomlElement, TomlElement>>): TomlElement {
+            return TomlTable(map.toList().associate { it.first.asTomlLiteral().toString() to it.second })
+        }
+
+        override fun getStream(input: TomlElement): DataResult<Stream<TomlElement>> {
+            return if (input is TomlArray)
+                DataResult.success(input.stream())
+            else
+                DataResult.error { "Not a toml array: $input" }
+        }
+
+        override fun getList(input: TomlElement): DataResult<Consumer<Consumer<TomlElement>>> {
+            return if (input is TomlArray)
+                DataResult.success(Consumer { c ->
+                    input.forEach {
+                        c.accept(it)
+                    }
+                })
+            else
+                DataResult.error { "Not a toml array: $input" }
+        }
+
+        override fun createList(input: Stream<TomlElement>): TomlElement {
+            return TomlArray(input.toList())
+        }
+
+        override fun remove(input: TomlElement, key: String): TomlElement {
+            if (input is TomlTable) {
+                return TomlTable(input.minus(key))
+            }
+            return input
+        }
+    }
+
+    /** [DynamicOps] over knbt's [NbtTag]. */
     object Nbt : DynamicOps<NbtTag> {
         override fun empty(): NbtTag? = null
 
@@ -209,7 +395,7 @@ object KOps {
         }
 
         override fun getNumberValue(input: NbtTag): DataResult<Number> {
-            return input.toMinecraftTag.takeIf { it is NumericTag }
+            return input.toMinecraft.takeIf { it is NumericTag }
                 ?.let { DataResult.success((it as NumericTag).asNumber) }
                 ?: DataResult.error { "Not a number" }
         }
@@ -256,7 +442,7 @@ object KOps {
         }
 
         private operator fun NbtList.Companion.invoke(content: List<NbtTag>): NbtList<*> =
-            ListTag().apply { addAll(content.map { it.toMinecraftTag }) }.toKNbt!!
+            ListTag().apply { addAll(content.map { it.toMinecraft }) }.fromMinecraft
 
         override fun mergeToList(list: NbtTag?, value: NbtTag): DataResult<NbtTag> {
             if (list !is NbtList<*> && list != empty())
@@ -266,6 +452,9 @@ object KOps {
             }
             return DataResult.success(NbtList(listOf(value)))
         }
+
+        override fun mergeToList(list: NbtTag?, values: List<NbtTag>): DataResult<NbtTag> =
+            super.mergeToList(list ?: emptyList(), values)
 
         override fun mergeToMap(map: NbtTag?, key: NbtTag, value: NbtTag): DataResult<NbtTag> {
             if (map !is NbtCompound && map != empty())
@@ -277,6 +466,9 @@ object KOps {
             }
             return DataResult.success(NbtCompound(mapOf(key.value to value)))
         }
+
+        override fun mergeToMap(map: NbtTag?, values: MapLike<NbtTag>): DataResult<NbtTag> =
+            super.mergeToMap(map ?: emptyMap(), values)
 
         override fun getMapValues(input: NbtTag): DataResult<Stream<Pair<NbtTag, NbtTag>>> {
             if (input !is NbtCompound) return DataResult.error { "Not an nbt compound: $input" }

@@ -4,55 +4,65 @@ import androidx.compose.runtime.*
 import com.mojang.blaze3d.platform.Lighting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.renderer.LightTexture
 import net.minecraft.client.renderer.texture.OverlayTexture
-import net.minecraft.world.inventory.tooltip.TooltipComponent
+import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Item.TooltipContext
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.TooltipFlag
-import org.joml.Matrix4f
+import com.mojang.blaze3d.systems.RenderSystem
+import org.joml.Vector3f
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.layout.Layout
 import xyz.milosworks.klib.ui.layout.measure.MeasureResult
 import xyz.milosworks.klib.ui.layout.measure.Renderer
+import xyz.milosworks.klib.ui.interaction.MutableInteractionSource
+import xyz.milosworks.klib.ui.interaction.collectIsHoveredAsState
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.debug
-import xyz.milosworks.klib.ui.modifiers.input.PointerEventType
-import xyz.milosworks.klib.ui.modifiers.input.onPointerEvent
+import xyz.milosworks.klib.ui.modifiers.input.hoverable
 
-val SCALING: Matrix4f = Matrix4f().scaling(16f, -16f, 16f)
+/** How far forward the item is drawn, so that its model does not go behind the composable. */
+private const val MODEL_DEPTH = 16f
 
+/**
+ * Draws an item, stretched to the size of the composable. It has no size of its own, so give it one with
+ * `Modifier.size`. A vanilla slot uses 16.
+ *
+ * Items have depth, so anything that goes over one needs a
+ * [zIndex][xyz.milosworks.klib.ui.modifiers.position.zIndex] higher than 32, or higher than 200 with
+ * [showTooltip] because of the count.
+ *
+ * @param showTooltip Shows the count and the durability bar, and the tooltip when hovered.
+ * @param tooltip Lines for the tooltip. They replace the ones of the item unless [tooltipFromItem] is `true`.
+ * @param tooltipType Normal or advanced tooltip. `null` follows what the player chose with F3+H.
+ */
 @Composable
 fun Item(
     item: ItemStack,
     showTooltip: Boolean = false,
-    tooltips: List<TooltipComponent> = emptyList(),
-    tooltipFromItem: Boolean = false,
+    tooltip: List<Component> = emptyList(),
+    tooltipFromItem: Boolean = tooltip.isEmpty(),
     tooltipType: TooltipFlag? = null,
     tooltipContext: TooltipContext = TooltipContext.EMPTY,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null,
 ) {
-    var hovered by remember { mutableStateOf(false) }
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val hovered by source.collectIsHoveredAsState()
     val type =
         if (tooltipType == null && Minecraft.getInstance().options.advancedItemTooltips)
             TooltipFlag.ADVANCED
-        else TooltipFlag.NORMAL
+        else tooltipType ?: TooltipFlag.NORMAL
 
-    // TODO: Add tooltip into rendering
-    val allTooltips = buildList {
-        if (tooltipFromItem) {
-            addAll(
-                item.getTooltipLines(tooltipContext, null, type)
-                    .map { ClientTooltipComponent.create(it.visualOrderText) }
-            )
-        }
-
-        addAll(tooltips)
+    val tooltipLines = buildList<Component> {
+        if (tooltipFromItem) addAll(item.getTooltipLines(tooltipContext, null, type))
+        addAll(tooltip)
     }
 
     Layout(
+        name = "Item",
         measurePolicy = { _, _, constraints ->
             MeasureResult(
                 constraints.minWidth,
@@ -72,23 +82,18 @@ fun Item(
                 val usesBlockLight =
                     Minecraft.getInstance().itemRenderer.getModel(item, null, null, 0)
                         .usesBlockLight()
-                if (!usesBlockLight) {
-                    Lighting.setupForFlatItems()
-                }
+
+                if (!usesBlockLight) Lighting.setupForFlatItems()
 
                 val stack = guiGraphics.pose()
                 stack.pushPose()
 
-                stack.translate(x.toFloat(), y.toFloat(), 100f)
+                stack.translate(x.toFloat(), y.toFloat(), MODEL_DEPTH)
 
-                stack.scale(node.width / 16f, node.height / 16f, 1f)
+                // scales the matrix and not the PoseStack, that one also stretches the normals and NeoForge doesn't fix them
+                stack.last().pose().scale(node.width / 16f, node.height / 16f, 1f)
                 stack.translate(8.0, 8.0, 0.0)
-
-                if (usesBlockLight) {
-                    stack.mulPose(SCALING)
-                } else {
-                    stack.scale(16f, -16f, 16f)
-                }
+                stack.scale(16f, -16f, 16f)
 
                 Minecraft.getInstance().itemRenderer.renderStatic(
                     item,
@@ -100,7 +105,13 @@ fun Item(
                     Minecraft.getInstance().level,
                     0
                 )
+                // without this block items get the light of whatever was drawn before them
+                if (usesBlockLight) {
+                    RenderSystem.setShaderLights(Vector3f(-1.5f, -0.5f, 0f), Vector3f(0f, -1f, 0f))
+                }
+
                 Minecraft.getInstance().renderBuffers().bufferSource().endBatch()
+                Lighting.setupFor3DItems()
 
                 stack.popPose()
 
@@ -112,13 +123,17 @@ fun Item(
                     Lighting.setupFor3DItems()
                 }
 
-                if (hovered && showTooltip) {
-                    guiGraphics.renderTooltip(Minecraft.getInstance().font, item, mouseX, mouseY)
+                if (hovered && showTooltip && tooltipLines.isNotEmpty()) {
+                    node.deferTooltip {
+                        it.renderTooltip(
+                            Minecraft.getInstance().font,
+                            tooltipLines, item.tooltipImage,
+                            mouseX, mouseY,
+                        )
+                    }
                 }
             }
         },
-        modifier = modifier.debug("Item: ${item.item}")
-            .onPointerEvent<UINode>(PointerEventType.ENTER) { _, _ -> hovered = true }
-            .onPointerEvent<UINode>(PointerEventType.EXIT) { _, _ -> hovered = false }
+        modifier = modifier.debug("Item: ${item.item}").hoverable(source)
     )
 }

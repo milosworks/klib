@@ -1,23 +1,22 @@
 {
-    "ninepatch": false,
-    "states": {
-        "default": {
-            "texture": "klib:textures/gui/java/checkbox.png",
-            "texture_size": {
-                "width": 20,
-                "height": 80
-            },
-            "width": 20,
-            "height": 20
-        },
-        "hovered": {
-            "v": 20
-        },
-        "clicked": {
-            "v": 40
-        },
-        "clicked_and_hovered": {
-            "v": 60
-        }
+  "states": {
+    "default": {
+      "texture": "klib:java/checkbox",
+      "texture_size": {
+        "width": 20,
+        "height": 20
+      },
+      "width": 20,
+      "height": 20
+    },
+    "hovered": {
+      "texture": "klib:java/checkbox_hovered"
+    },
+    "clicked": {
+      "texture": "klib:java/checkbox_clicked"
+    },
+    "clicked_and_hovered": {
+      "texture": "klib:java/checkbox_clicked_and_hovered"
     }
+  }
 }

@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "xyz.milosworks.klib.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "minVersion": "0.8",
+  "client": [
+    "client.gui.AbstractContainerScreenDepthMixin",
+    "client.gui.GuiGraphicsMixin"
+  ],
+  "mixins": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

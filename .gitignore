@@ -13,8 +13,10 @@ out
 *.iml
 .idea
 
-# VScode
+# Editor / tool config
+/.fleet/
 /.vscode/
+/.zed/
 
 # Gradle
 .gradle
@@ -27,12 +29,16 @@ local.properties
 eclipse
 run
 runs
+logs
 
 # Folder config file
 [Dd]esktop.ini
 
 # Recycle Bin used on file shares
 $RECYCLE.BIN/
+
+# macOS folder attributes
+.DS_Store
 
 # Generated Sources
 src/generated/

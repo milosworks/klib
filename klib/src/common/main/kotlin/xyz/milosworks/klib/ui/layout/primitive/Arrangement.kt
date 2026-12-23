@@ -2,24 +2,25 @@ package xyz.milosworks.klib.ui.layout.primitive
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
-import xyz.milosworks.klib.ui.layout.primitive.Arrangement.spacedBy
+import xyz.milosworks.klib.ui.layout.containers.Column
+import xyz.milosworks.klib.ui.layout.containers.Row
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Used to specify the arrangement of the layout's children in layouts like [xyz.milosworks.klib.ui.layout.containers.Row] or [xyz.milosworks.klib.ui.layout.containers.Column] in
+ * Used to specify the arrangement of the layout's children in layouts like [Row] or [Column] in
  * the main axis direction (horizontal and vertical, respectively).
  *
- * Below is an illustration of different horizontal arrangements in [xyz.milosworks.klib.ui.layout.containers.Row]s:
+ * Below is an illustration of different horizontal arrangements in [Row]s:
  * ![Row arrangements](https://developer.android.com/images/reference/androidx/compose/foundation/layout/row_arrangement_visualization.gif)
  *
- * Different vertical arrangements in [xyz.milosworks.klib.ui.layout.containers.Column]s:
+ * Different vertical arrangements in [Column]s:
  * ![Column arrangements](https://developer.android.com/images/reference/androidx/compose/foundation/layout/column_arrangement_visualization.gif)
  */
 @Immutable
 object Arrangement {
     /**
-     * Used to specify the horizontal arrangement of the layout's children in layouts like [xyz.milosworks.klib.ui.layout.containers.Row].
+     * Used to specify the horizontal arrangement of the layout's children in layouts like [Row].
      */
     @Stable
     interface Horizontal {
@@ -47,14 +48,14 @@ object Arrangement {
     }
 
     /**
-     * Used to specify the vertical arrangement of the layout's children in layouts like [xyz.milosworks.klib.ui.layout.containers.Column].
+     * Used to specify the vertical arrangement of the layout's children in layouts like [Column].
      */
     @Stable
     interface Vertical {
         /**
          * Spacing that should be added between any two adjacent layout children.
          */
-        val spacing get() = 0
+        val spacing get() = 0.dp
 
         /**
          * Vertically places the layout children.
@@ -73,15 +74,15 @@ object Arrangement {
 
     /**
      * Used to specify the horizontal arrangement of the layout's children in horizontal layouts
-     * like [xyz.milosworks.klib.ui.layout.containers.Row], or the vertical arrangement of the layout's children in vertical layouts like
-     * [xyz.milosworks.klib.ui.layout.containers.Column].
+     * like [Row], or the vertical arrangement of the layout's children in vertical layouts like
+     * [Column].
      */
     @Stable
     interface HorizontalOrVertical : Horizontal, Vertical {
         /**
          * Spacing that should be added between any two adjacent layout children.
          */
-        override val spacing: Int get() = 0
+        override val spacing: Dp get() = 0.dp
     }
 
     /**
@@ -164,7 +165,7 @@ object Arrangement {
      */
     @Stable
     val Center = object : HorizontalOrVertical {
-        override val spacing = 0
+        override val spacing = 0.dp
 
         override fun arrange(
             totalSize: Int,
@@ -193,7 +194,7 @@ object Arrangement {
      */
     @Stable
     val SpaceEvenly = object : HorizontalOrVertical {
-        override val spacing = 0
+        override val spacing = 0.dp
 
         override fun arrange(
             totalSize: Int,
@@ -222,7 +223,7 @@ object Arrangement {
      */
     @Stable
     val SpaceBetween = object : HorizontalOrVertical {
-        override val spacing = 0
+        override val spacing = 0.dp
 
         override fun arrange(
             totalSize: Int,
@@ -252,7 +253,7 @@ object Arrangement {
      */
     @Stable
     val SpaceAround = object : HorizontalOrVertical {
-        override val spacing = 0
+        override val spacing = 0.dp
 
         override fun arrange(
             totalSize: Int,
@@ -285,7 +286,7 @@ object Arrangement {
      * @param space The space between adjacent children.
      */
     @Stable
-    fun spacedBy(space: Int): HorizontalOrVertical =
+    fun spacedBy(space: Dp): HorizontalOrVertical =
         SpacedAligned(space, true) { size, layoutDirection ->
             Alignment.Start.align(0, size, layoutDirection)
         }
@@ -301,7 +302,7 @@ object Arrangement {
      * @param alignment The alignment of the spaced children inside the parent.
      */
     @Stable
-    fun spacedBy(space: Int, alignment: Alignment.Horizontal): Horizontal =
+    fun spacedBy(space: Dp, alignment: Alignment.Horizontal): Horizontal =
         SpacedAligned(space, true) { size, layoutDirection ->
             alignment.align(0, size, layoutDirection)
         }
@@ -317,7 +318,7 @@ object Arrangement {
      * @param alignment The alignment of the spaced children inside the parent.
      */
     @Stable
-    fun spacedBy(space: Int, alignment: Alignment.Vertical): Vertical =
+    fun spacedBy(space: Dp, alignment: Alignment.Vertical): Vertical =
         SpacedAligned(space, false) { size, _ -> alignment.align(0, size) }
 
     /**
@@ -328,7 +329,7 @@ object Arrangement {
      */
     @Stable
     fun aligned(alignment: Alignment.Horizontal): Horizontal =
-        SpacedAligned(0, true) { size, layoutDirection ->
+        SpacedAligned(0.dp, true) { size, layoutDirection ->
             alignment.align(0, size, layoutDirection)
         }
 
@@ -340,16 +341,16 @@ object Arrangement {
      */
     @Stable
     fun aligned(alignment: Alignment.Vertical): Vertical =
-        SpacedAligned(0, false) { size, _ -> alignment.align(0, size) }
+        SpacedAligned(0.dp, false) { size, _ -> alignment.align(0, size) }
 
     @Immutable
     object Absolute {
         /**
          * Place children horizontally such that they are as close as possible to the left edge of
-         * the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * the [Row].
          *
          * Unlike [Arrangement.Start], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * Visually: 123####
          */
@@ -366,10 +367,10 @@ object Arrangement {
         }
 
         /**
-         * Place children such that they are as close as possible to the middle of the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * Place children such that they are as close as possible to the middle of the [Row].
          *
          * Unlike [Arrangement.Center], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * Visually: ##123##
          */
@@ -387,10 +388,10 @@ object Arrangement {
 
         /**
          * Place children horizontally such that they are as close as possible to the right edge of
-         * the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * the [Row].
          *
          * Unlike [Arrangement.End], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * Visually: ####123
          */
@@ -411,7 +412,7 @@ object Arrangement {
          * space before the first child or after the last child.
          *
          * Unlike [Arrangement.SpaceBetween], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * Visually: 1##2##3
          */
@@ -432,7 +433,7 @@ object Arrangement {
          * space before the first child and after the last child.
          *
          * Unlike [Arrangement.SpaceEvenly], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * Visually: #1#2#3#
          */
@@ -454,7 +455,7 @@ object Arrangement {
          * existing otherwise between two consecutive children.
          *
          * Unlike [Arrangement.SpaceAround], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * Visually: #1##2##3##4#
          */
@@ -476,12 +477,12 @@ object Arrangement {
          * can occupy.
          *
          * Unlike [Arrangement.spacedBy], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * @param space The space between adjacent children.
          */
         @Stable
-        fun spacedBy(space: Int): HorizontalOrVertical =
+        fun spacedBy(space: Dp): HorizontalOrVertical =
             SpacedAligned(space, false, null)
 
         /**
@@ -491,13 +492,13 @@ object Arrangement {
          * inside the parent, in case there is empty width remaining.
          *
          * Unlike [Arrangement.spacedBy], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * @param space The space between adjacent children.
          * @param alignment The alignment of the spaced children inside the parent.
          */
         @Stable
-        fun spacedBy(space: Int, alignment: Alignment.Horizontal): Horizontal =
+        fun spacedBy(space: Dp, alignment: Alignment.Horizontal): Horizontal =
             SpacedAligned(space, false) { size, layoutDirection ->
                 alignment.align(0, size, layoutDirection)
             }
@@ -509,13 +510,13 @@ object Arrangement {
          * inside the parent, in case there is empty height remaining.
          *
          * Unlike [Arrangement.spacedBy], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * @param space The space between adjacent children.
          * @param alignment The alignment of the spaced children inside the parent.
          */
         @Stable
-        fun spacedBy(space: Int, alignment: Alignment.Vertical): Vertical =
+        fun spacedBy(space: Dp, alignment: Alignment.Vertical): Vertical =
             SpacedAligned(space, false) { size, _ -> alignment.align(0, size) }
 
         /**
@@ -523,13 +524,13 @@ object Arrangement {
          * according to an [alignment].
          *
          * Unlike [Arrangement.aligned], when the layout direction is RTL, the children will not be
-         * mirrored and as such children will appear in the order they are composed inside the [xyz.milosworks.klib.ui.layout.containers.Row].
+         * mirrored and as such children will appear in the order they are composed inside the [Row].
          *
          * @param alignment The alignment of the children inside the parent.
          */
         @Stable
         fun aligned(alignment: Alignment.Horizontal): Horizontal =
-            SpacedAligned(0, false) { size, layoutDirection ->
+            SpacedAligned(0.dp, false) { size, layoutDirection ->
                 alignment.align(0, size, layoutDirection)
             }
     }
@@ -540,7 +541,7 @@ object Arrangement {
      */
     @Immutable
     internal data class SpacedAligned(
-        val space: Int,
+        val space: Dp,
         val rtlMirror: Boolean,
         val alignment: ((Int, LayoutDirection) -> Int)?
     ) : HorizontalOrVertical {

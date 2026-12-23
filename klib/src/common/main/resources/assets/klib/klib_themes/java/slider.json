@@ -1,0 +1,19 @@
+{
+  "states": {
+    "default": {
+      "texture": "klib:java/slider",
+      "texture_size": {
+        "width": 200,
+        "height": 20
+      },
+      "width": 200,
+      "height": 20
+    },
+    "hovered": {
+      "texture": "klib:java/slider_highlighted"
+    },
+    "clicked": {
+      "texture": "klib:java/slider_highlighted"
+    }
+  }
+}

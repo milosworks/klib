@@ -1,15 +1,17 @@
 [versions]
-cloche = "0.16.8"
+cloche = "0.19.13"
 compose = "1.7.3"
+androidx-collection = "1.4.0"
 
-kotlin = "2.1.21"
-kotlin-neoforge = "5.10.0"
-kotlin-fabric = "1.13.6+kotlin.2.2.20"
+
+kotlin = "2.2.21"
+kotlin-neoforge = "2.11.1-k2.2.21-3.0+neoforge"
+kotlin-fabric = "1.13.7+kotlin.2.2.21"
 
 kotlinx-serialization = { require = "[1.8.0,)", prefer = "1.9.0" }
 
 knbt = "0.11.8"
-#tomlkt = "0.5.0"
+tomlkt = "0.5.0"
 
 minecraft = "1.21.1"
 
@@ -17,28 +19,42 @@ parchment = "2024.11.17"
 
 neoforge-loader = "21.1.213"
 
-fabric-loader = "0.17.2"
-fabric-api = "0.116.6"
+fabric-loader = "0.19.3"
+fabric-api = "0.116.15"
 
-architectury = "13.0.8"
+architectury = "13.0.11"
+
+common-storage-lib = "0.0.10"
+
+jei = "19.76.1.484"
+emi = "1.1.24+1.21.1"
 
 [libraries]
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
-kotlin-neoforge = { module = "thedarkcolour:kotlinforforge-neoforge", version.ref = "kotlin-neoforge" }
+kotlin-neoforge = { module = "dev.nyon:KotlinLangForge", version.ref = "kotlin-neoforge" }
 kotlin-fabric = { module = "net.fabricmc:fabric-language-kotlin", version.ref = "kotlin-fabric" }
 
 kotlinx-serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-cbor = { module = "org.jetbrains.kotlinx:kotlinx-serialization-cbor-jvm", version.ref = "kotlinx-serialization" }
 kotlinx-serialization-nbt = { module = "net.benwoodworth.knbt:knbt-jvm", version.ref = "knbt" }
-#kotlinx-serialization-toml = { module = "net.peanuuutz.tomlkt:tomlkt-jvm", version.ref = "tomlkt" }
+kotlinx-serialization-toml = { module = "net.peanuuutz.tomlkt:tomlkt-jvm", version.ref = "tomlkt" }
+
+androidx-collection = { module = "androidx.collection:collection-jvm", version.ref = "androidx-collection" }
 
 architectury-common = { module = "dev.architectury:architectury", version.ref = "architectury" }
 architectury-neoforge = { module = "dev.architectury:architectury-neoforge", version.ref = "architectury" }
 architectury-fabric = { module = "dev.architectury:architectury-fabric", version.ref = "architectury" }
 
+csl-neoforge = { module = "earth.terrarium.common_storage_lib:common-storage-lib-neoforge-1.21.1", version.ref = "common-storage-lib" }
+csl-fabric = { module = "earth.terrarium.common_storage_lib:common-storage-lib-fabric-1.21.1", version.ref = "common-storage-lib" }
+
+jei = { module = "mezz.jei:jei-1.21.1-common-api", version.ref = "jei" }
+emi = { module = "maven.modrinth:emi", version.ref = "emi" }
+
+
 [plugins]
-#kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 

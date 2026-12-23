@@ -1,18 +1,20 @@
 package xyz.milosworks.ktest.ui
 
 import net.minecraft.world.entity.player.Inventory
-import net.minecraft.world.entity.player.Player
-import net.minecraft.world.inventory.AbstractContainerMenu
-import net.minecraft.world.item.ItemStack
+import xyz.milosworks.klib.ui.base.ComposeContainerMenu
+import xyz.milosworks.ktest.block.TestBlockEntity
 import xyz.milosworks.ktest.init.TMenus
 
-class UIMenu(containerId: Int, inventory: Inventory) :
-    AbstractContainerMenu(TMenus.UI.get(), containerId) {
-//	companion object {
-//		fun getProvider(id: Int, player: Player): UIMenu =
-//			UIMenu(id, player)
-//	}
+/**
+ * The menu of [UIScreen]. It has a group of slots for each [UISection], and all of them have the same items, the ones
+ * of [TestBlockEntity]. Only the sections with [UISection.hasSlots] show theirs.
+ */
+class UIMenu(id: Int, inventory: Inventory, tile: TestBlockEntity) :
+    ComposeContainerMenu<TestBlockEntity, UIMenu>(TMenus.UI, id, inventory, tile) {
 
-    override fun quickMoveStack(player: Player, index: Int): ItemStack = ItemStack.EMPTY
-    override fun stillValid(player: Player): Boolean = true
+    override fun registerSlotHandlers() {
+        for (section in UISection.entries) {
+            handler(section.slotGroup, tile.items)
+        }
+    }
 }

@@ -1,18 +1,16 @@
 {
-    "states": {
-        "default": {
-            "texture": "klib:textures/gui/java/text_field.png",
-            "texture_size": {
-                "width": 16,
-                "height": 32
-            },
-            "patch_size": {
-                "width": 5,
-                "height": 5
-            }
-        },
-        "clicked": {
-            "v": 16
-        }
+  "states": {
+    "default": {
+      "texture": "minecraft:widget/text_field",
+      "texture_size": {
+        "width": 200,
+        "height": 20
+      },
+      "width": 200,
+      "height": 20
+    },
+    "clicked": {
+      "texture": "minecraft:widget/text_field_highlighted"
     }
+  }
 }

@@ -14,21 +14,17 @@ import xyz.milosworks.klib.ui.modifiers.position.padding.PaddingModifier
 import xyz.milosworks.klib.ui.modifiers.position.padding.PaddingValues
 
 /**
- * A composable that arranges its children on top of each other.
+ * Puts its children on top of each other. The last one is over the rest.
  *
- * The `Box` composable positions its children relative to each other, with each child stacked
- * on top of the previous one. The position of each child can be controlled using the
- * [contentAlignment] parameter.
- *
- * Example usage:
- * ```
- * Box(contentAlignment = Alignment.Center) {
- *     Text("Centered content")
+ * ### Example
+ * ```kotlin
+ * Box(contentAlignment = Alignment.Center, modifier = Modifier.size(100, 60)) {
+ *     Spacer(modifier = Modifier.fillMaxSize().background(KColor.DARK_GRAY))
+ *     Text(Component.literal("Centered"))
  * }
  * ```
  *
- * @param contentAlignment Defines how the content is aligned inside the box. Default is [Alignment.TopStart].
- * @param content The composable content to be placed inside the box.
+ * @param contentAlignment Where the children go inside the box.
  */
 @Composable
 fun Box(
@@ -38,33 +34,29 @@ fun Box(
 ) {
     val measurePolicy = remember(contentAlignment) { BoxMeasurePolicy(contentAlignment) }
     Layout(
+        name = "Box",
         measurePolicy,
         modifier = modifier,
-        content = content,
+        content = content
     )
 }
 
 internal data class BoxMeasurePolicy(
     private val alignment: Alignment,
 ) : RowColumnMeasurePolicy() {
-    override fun placeChildren(
-        scope: MeasureScope,
-        measurables: List<Measurable>,
-        placeables: List<Placeable>,
-        width: Int,
-        height: Int
-    ): MeasureResult {
+
+    override fun placeChildren(scope: MeasureScope, measurables: List<Measurable>, placeables: List<Placeable>, width: Int, height: Int): MeasureResult {
         return MeasureResult(width, height) {
-            val inset =
-                (scope as? LayoutNode)?.modifier?.get<PaddingModifier>()?.padding ?: PaddingValues()
+            val node = scope as? LayoutNode
+            val inset = node?.get<PaddingModifier>()?.padding ?: PaddingValues()
+            // the final size and not `width` and `height`, the parent can make the node smaller after measuring
+            val space = if (node != null) {
+                IntSize(node.width - inset.left - inset.right, node.height - inset.top - inset.bottom)
+            } else {
+                IntSize(width, height)
+            }
             for (child in placeables) {
-                child.placeAt(
-                    alignment.align(
-                        child.size,
-                        IntSize(width, height),
-                        LayoutDirection.Ltr
-                    ) + inset.getOffset()
-                )
+                child.placeAt(alignment.align(child.size, space, LayoutDirection.Ltr) + inset.getOffset())
             }
         }
     }

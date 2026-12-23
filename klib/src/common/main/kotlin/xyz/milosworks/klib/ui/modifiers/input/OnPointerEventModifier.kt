@@ -4,97 +4,60 @@ import androidx.compose.runtime.Stable
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 
-const val LONG_CLICK_THRESHOLD = 500
-const val DOUBLE_CLICK_THRESHOLD = 300
-
-enum class PointerEventType {
-    PRESS,
-    GLOBAL_PRESS,
-    RELEASE,
-    GLOBAL_RELEASE,
-    MOVE,
-    ENTER,
-    EXIT,
-    SCROLL,
-    DRAG,
-    GLOBAL_DRAG,
-}
-
+/** Calls [onEvent] when the pointer does [eventType] over the composable. See [onPointerEvent]. */
 data class OnPointerEventModifier<T : UINode>(
     val eventType: PointerEventType,
-    val onEvent: (T, PointerEvent) -> Unit
+    val pass: PointerEventPass,
+    val onEvent: (T, PointerEvent) -> Unit,
 ) : Modifier.Element<OnPointerEventModifier<*>> {
     override fun mergeWith(other: OnPointerEventModifier<*>): OnPointerEventModifier<*> = other
-
-    override fun toString(): String = "OnPointerEventModifier(eventType=${eventType.name})"
+    override fun toString(): String = "OnPointerEventModifier(eventType=$eventType, pass=$pass)"
 }
 
+/**
+ * Calls [onEvent] when the pointer does [type] over this composable. It is called even if something else
+ * already used the event, so check [InputEvent.isConsumed] if that matters.
+ *
+ * @param T Type of the node [onEvent] gets. [UINode] is enough if you don't need anything from it.
+ * @param pass When it is called, compared to its parents and its children. See [PointerEventPass].
+ */
 @Stable
 fun <T : UINode> Modifier.onPointerEvent(
     type: PointerEventType,
-    onEvent: (T, PointerEvent) -> Unit
-): Modifier =
-    this then OnPointerEventModifier(type, onEvent)
+    pass: PointerEventPass = PointerEventPass.Main,
+    onEvent: (T, PointerEvent) -> Unit,
+): Modifier = this then OnPointerEventModifier(type, pass, onEvent)
 
+/**
+ * Calls [onScrollEvent] when the wheel moves over this composable. It works like [onPointerEvent].
+ *
+ * @param pass When it is called, compared to its parents and its children. See [PointerEventPass].
+ */
 @Suppress("UNCHECKED_CAST")
 @Stable
 fun <T : UINode> Modifier.onScroll(
-    global: Boolean = false,
-    onScrollEvent: (T, ScrollEvent) -> Unit
-): Modifier =
-    this then OnPointerEventModifier(
-        if (global) PointerEventType.GLOBAL_PRESS else PointerEventType.SCROLL,
-        onScrollEvent as (T, PointerEvent) -> Unit
-    )
+    pass: PointerEventPass = PointerEventPass.Main,
+    onScrollEvent: (T, ScrollEvent) -> Unit,
+): Modifier = this then OnPointerEventModifier(
+    PointerEventType.Scroll,
+    pass,
+    onScrollEvent as (T, PointerEvent) -> Unit,
+)
 
+/**
+ * Calls [onDragEvent] when the mouse moves over this composable with a button held. It works like
+ * [onPointerEvent]. To still get it outside of this composable, consume the [PointerEventType.Press] first.
+ * [draggable] already does.
+ *
+ * @param pass When it is called, compared to its parents and its children. See [PointerEventPass].
+ */
 @Suppress("UNCHECKED_CAST")
 @Stable
 fun <T : UINode> Modifier.onDrag(
-    global: Boolean = false,
-    onDragEvent: (T, DragEvent) -> Unit
-): Modifier =
-    this then OnPointerEventModifier(
-        if (global) PointerEventType.GLOBAL_DRAG else PointerEventType.DRAG,
-        onDragEvent as (T, PointerEvent) -> Unit
-    )
-
-@Stable
-fun <T : UINode> Modifier.combinedClickable(
-    onLongClick: ((T, PointerEvent) -> Unit)? = null,
-    onDoubleClick: ((T, PointerEvent) -> Unit)? = null,
-    onClick: ((T, PointerEvent) -> Unit)? = null
-): Modifier {
-    require(onClick != null || onLongClick != null || onDoubleClick != null) { "You must specify at least one function" }
-
-    var mod = this
-
-    if (onLongClick != null) {
-        var clickStart = 0L
-
-        mod = mod
-            .onPointerEvent<T>(PointerEventType.PRESS) { _, _ ->
-                clickStart = System.currentTimeMillis()
-            }
-            .onPointerEvent<T>(PointerEventType.RELEASE) { node, event ->
-                if (clickStart != 0L && (System.currentTimeMillis() - clickStart) > LONG_CLICK_THRESHOLD) {
-                    clickStart = 0L
-                    onLongClick(node, event)
-                }
-            }
-    }
-    if (onDoubleClick != null) {
-        var clickStart = 0L
-
-        mod = mod.onPointerEvent<T>(PointerEventType.PRESS) { node, event ->
-            if (clickStart != 0L && (System.currentTimeMillis() - clickStart) < DOUBLE_CLICK_THRESHOLD) {
-                clickStart = 0L
-                return@onPointerEvent onDoubleClick(node, event)
-            }
-
-            clickStart = System.currentTimeMillis()
-        }
-    }
-    if (onClick != null) mod = mod.onPointerEvent(PointerEventType.RELEASE, onClick)
-
-    return mod
-}
+    pass: PointerEventPass = PointerEventPass.Main,
+    onDragEvent: (T, DragEvent) -> Unit,
+): Modifier = this then OnPointerEventModifier(
+    PointerEventType.Drag,
+    pass,
+    onDragEvent as (T, PointerEvent) -> Unit,
+)

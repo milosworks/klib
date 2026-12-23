@@ -3,33 +3,51 @@ package xyz.milosworks.klib.ui.modifiers.core
 import net.minecraft.client.gui.GuiGraphics
 
 /**
- * A modifier element that allows for custom drawing before or after the content of a composable.
+ * A modifier that draws something before or after the content of the composable.
  *
- * This is used to implement visual effects like backgrounds, borders or alpha changes.
+ * ### Example
+ * ```kotlin
+ * data class DotModifier(val color: Int) : Modifier.Element<DotModifier>, DrawModifier {
+ *     override fun mergeWith(other: DotModifier) = other
+ *
+ *     override fun ContentDrawScope.draw() {
+ *         drawContent()
+ *         guiGraphics.fill(x, y, x + 2, y + 2, color)
+ *     }
+ * }
+ * ```
  */
 interface DrawModifier {
     /**
-     * The drawing logic for this modifier.
-     *
-     * This function is called during the render phase. It provides a `ContentDrawScope`
-     * which allows you to call `drawContent()` to render the wrapped content. This enables
-     * drawing underneath the content (e.g., for a background) or over it.
+     * Draws the modifier. Call [ContentDrawScope.drawContent] where the content goes. Without it the
+     * composable is not drawn.
      */
     fun ContentDrawScope.draw()
 }
 
 /**
- * The scope within which a `DrawModifier` can draw.
+ * Where to draw, and the [GuiGraphics] to do it with. A [DrawModifier] and a
+ * [Painter][xyz.milosworks.klib.ui.theme.Painter] use it.
  */
-interface ContentDrawScope {
+interface DrawScope {
+    /** The current [GuiGraphics] context. */
     val guiGraphics: GuiGraphics
-    val width: Int
-    val height: Int
-    val x: Int
-    val y: Int
 
-    /**
-     * Draws the content of the composable that this modifier is wrapping.
-     */
+    /** The width of the node being drawn, in pixels. */
+    val width: Int
+
+    /** The height of the node being drawn, in pixels. */
+    val height: Int
+
+    /** The absolute x coordinate of the node's top-left corner on screen. */
+    val x: Int
+
+    /** The absolute y coordinate of the node's top-left corner on screen. */
+    val y: Int
+}
+
+/** A [DrawScope] that can also draw the content of the composable. */
+interface ContentDrawScope : DrawScope {
+    /** Draws the composable with everything inside it, and the [DrawModifier]s that come after this one. */
     fun drawContent()
 }

@@ -13,65 +13,44 @@ import net.minecraft.core.registries.Registries
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.Level
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import xyz.milosworks.klib.serialization.CodecSerializer
 
-//object BlockPos : KSerializer<MBlockPos> {
-//	override val descriptor: SerialDescriptor = buildClassSerialDescriptor("BlockPos") {
-//		element("x", PrimitiveSerialDescriptor("x", PrimitiveKind.INT))
-//		element("y", PrimitiveSerialDescriptor("x", PrimitiveKind.INT))
-//		element("z", PrimitiveSerialDescriptor("x", PrimitiveKind.INT))
-//	}
-//
-//	override fun serialize(encoder: Encoder, value: MBlockPos) {
-//		encoder.encodeStructure(descriptor) {
-//			encodeIntElement(descriptor, 0, value.x)
-//			encodeIntElement(descriptor, 1, value.y)
-//			encodeIntElement(descriptor, 2, value.z)
-//		}
-//	}
-//
-//	override fun deserialize(decoder: Decoder): MBlockPos {
-//		return decoder.decodeStructure(descriptor) {
-//			var x = 0
-//			var y = 0
-//			var z = 0
-//			while (true) {
-//				when (val index = decodeElementIndex(descriptor)) {
-//					0 -> x = decodeIntElement(descriptor, 0)
-//					1 -> y = decodeIntElement(descriptor, 1)
-//					2 -> z = decodeIntElement(descriptor, 2)
-//					CompositeDecoder.DECODE_DONE -> break
-//					else -> throw SerializationException("Unexpected index: $index")
-//				}
-//			}
-//			MBlockPos(x, y, z)
-//		}
-//	}
-//}
-
-/* ------------------ TypeAliases ------------------ */
-
+/** A [FriendlyByteBuf] for the properties of a `@Serializable` class, saved with [FriendlyByteBufSerializer]. */
 typealias SFriendlyByteBuf = @Contextual FriendlyByteBuf
 
+/** A [ResourceLocation] for the properties of a `@Serializable` class, saved with [ResourceLocationSerializer]. */
 typealias SResourceLocation = @Contextual ResourceLocation
 
+/** A [Vec3i] for the properties of a `@Serializable` class, saved with [Vec3iSerializer]. */
 typealias SVec3i = @Contextual Vec3i
+
+/** A [Vec3] for the properties of a `@Serializable` class, saved with [Vec3Serializer]. */
 typealias SVec3 = @Contextual Vec3
 
+/** A [BlockPos] for the properties of a `@Serializable` class, saved with [BlockPosSerializer]. */
 typealias SBlockPos = @Contextual BlockPos
+
+/** A [ChunkPos] for the properties of a `@Serializable` class, saved with [ChunkPosSerializer]. */
 typealias SChunkPos = @Contextual ChunkPos
+
+/** A [GlobalPos] for the properties of a `@Serializable` class, saved with [GlobalPosSerializer]. */
 typealias SGlobalPos = @Contextual GlobalPos
 
+/** A [BlockHitResult] for the properties of a `@Serializable` class, saved with [BlockHitResultSerializer]. */
 typealias SBlockHitResult = @Contextual BlockHitResult
 
-/* ------------------ Serializers ------------------ */
+/** An [ItemStack] for the properties of a `@Serializable` class. An empty one can't be saved. */
+typealias SItemStack = @Contextual ItemStack
 
+/** Saves what is left to read in a [FriendlyByteBuf]. It can still be read after that. */
 object FriendlyByteBufSerializer : KSerializer<FriendlyByteBuf> {
-    override val descriptor =
+    override val descriptor: SerialDescriptor =
         SerialDescriptor("FriendlyByteBuf", ByteArraySerializer().descriptor)
 
     override fun serialize(encoder: Encoder, value: FriendlyByteBuf) {
@@ -79,104 +58,31 @@ object FriendlyByteBufSerializer : KSerializer<FriendlyByteBuf> {
         val bytes = ByteArray(value.readableBytes())
         value.readBytes(bytes)
         value.readerIndex(index)
-
         encoder.encodeSerializableValue(ByteArraySerializer(), bytes)
     }
 
-    override fun deserialize(decoder: Decoder): FriendlyByteBuf {
-        val bytes = decoder.decodeSerializableValue(ByteArraySerializer())
-        val buf = FriendlyByteBuf(Unpooled.buffer()).apply {
-            writeBytes(bytes)
+    override fun deserialize(decoder: Decoder): FriendlyByteBuf =
+        FriendlyByteBuf(Unpooled.buffer()).apply {
+            writeBytes(decoder.decodeSerializableValue(ByteArraySerializer()))
         }
-
-        return buf
-    }
 }
 
+/** Saves a [ResourceLocation] as text, like `minecraft:stone`. */
 object ResourceLocationSerializer : KSerializer<ResourceLocation> {
-    override val descriptor = PrimitiveSerialDescriptor("ResourceLocation", PrimitiveKind.STRING)
-    override fun serialize(encoder: Encoder, value: ResourceLocation) =
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("ResourceLocation", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): ResourceLocation {
+        return ResourceLocation.parse(decoder.decodeString())
+    }
+
+    override fun serialize(encoder: Encoder, value: ResourceLocation) {
         encoder.encodeString(value.toString())
-
-    override fun deserialize(decoder: Decoder): ResourceLocation =
-        ResourceLocation.parse(decoder.decodeString())
-}
-
-/**
- * A serializer for [ResourceKey] classes.
- *
- * The implementation mimics the codec creation behavior of [ResourceKey.codec], requiring access to the default registry.
- *
- * ### Example
- * ```kotlin
- * val DIMENSION = ResourceKeySerializer(Registries.DIMENSION)
- * ```
- *
- * @property registry The registry associated with the resource key.
- */
-class ResourceKeySerializer<T : Any>(val registry: ResourceKey<out Registry<T>>) :
-    KSerializer<ResourceKey<*>> {
-    companion object {
-        val DIMENSION = ResourceKeySerializer(Registries.DIMENSION)
-    }
-
-    override val descriptor: SerialDescriptor = ResourceLocationSerializer.descriptor
-    override fun serialize(encoder: Encoder, value: ResourceKey<*>) =
-        encoder.encodeSerializableValue(ResourceLocationSerializer, value.location())
-
-    override fun deserialize(decoder: Decoder): ResourceKey<*> =
-        ResourceKey.create<T>(registry, decoder.decodeSerializableValue(ResourceLocationSerializer))
-}
-
-object GlobalPosSerializer : KSerializer<GlobalPos> {
-    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("GlobalPos") {
-        element("dimension", ResourceKeySerializer.DIMENSION.descriptor)
-        element("pos", BlockPosSerializer.descriptor)
-    }
-
-    override fun serialize(encoder: Encoder, value: GlobalPos) {
-        encoder.encodeStructure(descriptor) {
-            encodeSerializableElement(
-                descriptor,
-                0,
-                ResourceKeySerializer.DIMENSION,
-                value.dimension()
-            )
-            encodeSerializableElement(descriptor, 1, BlockPosSerializer, value.pos())
-        }
-    }
-
-
-    override fun deserialize(decoder: Decoder): GlobalPos {
-        return decoder.decodeStructure(descriptor) {
-            var dimension: ResourceKey<Level>? = null
-            var pos: BlockPos? = null
-
-            while (true) {
-                @Suppress("UNCHECKED_CAST")
-                when (val index = decodeElementIndex(descriptor)) {
-                    0 -> dimension =
-                        decodeSerializableElement(
-                            descriptor,
-                            0,
-                            ResourceKeySerializer.DIMENSION
-                        ) as ResourceKey<Level>
-
-                    1 -> pos = decodeSerializableElement(descriptor, 1, BlockPosSerializer)
-                    CompositeDecoder.DECODE_DONE -> break
-                    else -> throw SerializationException("Unexpected index: $index")
-                }
-            }
-
-            if (dimension == null || pos == null) throw SerializationException("Error when decoding GlobalPos, incomplete data")
-
-            GlobalPos(dimension, pos)
-        }
     }
 }
 
+/** Saves a [Vec3i] as its `x`, `y` and `z`. */
 object Vec3iSerializer : KSerializer<Vec3i> {
-    override val descriptor = buildClassSerialDescriptor("Vec3i") {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("Vec3i") {
         element<Int>("x")
         element<Int>("y")
         element<Int>("z")
@@ -190,12 +96,11 @@ object Vec3iSerializer : KSerializer<Vec3i> {
         }
     }
 
-    override fun deserialize(decoder: Decoder): Vec3i {
-        return decoder.decodeStructure(descriptor) {
+    override fun deserialize(decoder: Decoder): Vec3i =
+        decoder.decodeStructure(descriptor) {
             var x: Int? = null
             var y: Int? = null
             var z: Int? = null
-
             while (true) {
                 when (val index = decodeElementIndex(descriptor)) {
                     0 -> x = decodeIntElement(descriptor, 0)
@@ -205,17 +110,17 @@ object Vec3iSerializer : KSerializer<Vec3i> {
                     else -> throw SerializationException("Unexpected index: $index")
                 }
             }
-
-            if (x == null || y == null || z == null)
-                throw SerializationException("Error when decoding Vec3i, incomplete data")
-
-            Vec3i(x, y, z)
+            Vec3i(
+                x ?: throw SerializationException("Missing x"),
+                y ?: throw SerializationException("Missing y"),
+                z ?: throw SerializationException("Missing z")
+            )
         }
-    }
 }
 
+/** Saves a [Vec3] as its `x`, `y` and `z`. */
 object Vec3Serializer : KSerializer<Vec3> {
-    override val descriptor = buildClassSerialDescriptor("Vec3") {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("Vec3") {
         element<Double>("x")
         element<Double>("y")
         element<Double>("z")
@@ -229,12 +134,11 @@ object Vec3Serializer : KSerializer<Vec3> {
         }
     }
 
-    override fun deserialize(decoder: Decoder): Vec3 {
-        return decoder.decodeStructure(descriptor) {
+    override fun deserialize(decoder: Decoder): Vec3 =
+        decoder.decodeStructure(descriptor) {
             var x: Double? = null
             var y: Double? = null
             var z: Double? = null
-
             while (true) {
                 when (val index = decodeElementIndex(descriptor)) {
                     0 -> x = decodeDoubleElement(descriptor, 0)
@@ -244,17 +148,17 @@ object Vec3Serializer : KSerializer<Vec3> {
                     else -> throw SerializationException("Unexpected index: $index")
                 }
             }
-
-            if (x == null || y == null || z == null)
-                throw SerializationException("Error when decoding Vec3, incomplete data")
-
-            Vec3(x, y, z)
+            Vec3(
+                x ?: throw SerializationException("Missing x"),
+                y ?: throw SerializationException("Missing y"),
+                z ?: throw SerializationException("Missing z")
+            )
         }
-    }
 }
 
+/** Saves a [BlockPos] as its `x`, `y` and `z`. */
 object BlockPosSerializer : KSerializer<BlockPos> {
-    override val descriptor = buildClassSerialDescriptor("BlockPos") {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("BlockPos") {
         element<Int>("x")
         element<Int>("y")
         element<Int>("z")
@@ -268,12 +172,11 @@ object BlockPosSerializer : KSerializer<BlockPos> {
         }
     }
 
-    override fun deserialize(decoder: Decoder): BlockPos {
-        return decoder.decodeStructure(descriptor) {
+    override fun deserialize(decoder: Decoder): BlockPos =
+        decoder.decodeStructure(descriptor) {
             var x: Int? = null
             var y: Int? = null
             var z: Int? = null
-
             while (true) {
                 when (val index = decodeElementIndex(descriptor)) {
                     0 -> x = decodeIntElement(descriptor, 0)
@@ -283,28 +186,86 @@ object BlockPosSerializer : KSerializer<BlockPos> {
                     else -> throw SerializationException("Unexpected index: $index")
                 }
             }
+            BlockPos(
+                x ?: throw SerializationException("Missing x"),
+                y ?: throw SerializationException("Missing y"),
+                z ?: throw SerializationException("Missing z")
+            )
+        }
+}
 
-            if (x == null || y == null || z == null)
-                throw SerializationException("Error when decoding BlockPos, incomplete data")
+/** Saves a [ChunkPos] as a single number. */
+object ChunkPosSerializer : KSerializer<ChunkPos> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("ChunkPos", PrimitiveKind.LONG)
 
-            BlockPos(x, y, z)
+    override fun serialize(encoder: Encoder, value: ChunkPos) = encoder.encodeLong(value.toLong())
+    override fun deserialize(decoder: Decoder): ChunkPos = ChunkPos(decoder.decodeLong())
+}
+
+/**
+ * Saves a [ResourceKey] as text, like `minecraft:overworld`.
+ *
+ * ### Example
+ * ```kotlin
+ * val DIMENSION_KEY_SERIALIZER = ResourceKeySerializer(Registries.DIMENSION)
+ * ```
+ *
+ * @param registry The registry of the keys. It is not saved, so it has to be the same one to read them.
+ */
+class ResourceKeySerializer<T : Any>(val registry: ResourceKey<out Registry<T>>) :
+    KSerializer<ResourceKey<*>> {
+    companion object {
+        /** The one for the keys of dimensions. */
+        val DIMENSION = ResourceKeySerializer(Registries.DIMENSION)
+    }
+
+    override val descriptor: SerialDescriptor = ResourceLocationSerializer.descriptor
+
+    override fun serialize(encoder: Encoder, value: ResourceKey<*>) =
+        encoder.encodeSerializableValue(ResourceLocationSerializer, value.location())
+
+    override fun deserialize(decoder: Decoder): ResourceKey<*> =
+        ResourceKey.create<T>(registry, decoder.decodeSerializableValue(ResourceLocationSerializer))
+}
+
+/** Saves a [GlobalPos] as its dimension and its position. */
+object GlobalPosSerializer : KSerializer<GlobalPos> {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("GlobalPos") {
+        element("dimension", ResourceKeySerializer.DIMENSION.descriptor)
+        element("pos", BlockPosSerializer.descriptor)
+    }
+
+    override fun serialize(encoder: Encoder, value: GlobalPos) {
+        encoder.encodeStructure(descriptor) {
+            encodeSerializableElement(descriptor, 0, ResourceKeySerializer.DIMENSION, value.dimension())
+            encodeSerializableElement(descriptor, 1, BlockPosSerializer, value.pos())
         }
     }
+
+    @Suppress("UNCHECKED_CAST")
+    override fun deserialize(decoder: Decoder): GlobalPos =
+        decoder.decodeStructure(descriptor) {
+            var dimension: ResourceKey<Level>? = null
+            var pos: BlockPos? = null
+            while (true) {
+                when (val index = decodeElementIndex(descriptor)) {
+                    0 -> dimension = decodeSerializableElement(descriptor, 0, ResourceKeySerializer.DIMENSION) as ResourceKey<Level>
+                    1 -> pos = decodeSerializableElement(descriptor, 1, BlockPosSerializer)
+                    CompositeDecoder.DECODE_DONE -> break
+                    else -> throw SerializationException("Unexpected index: $index")
+                }
+            }
+            GlobalPos(
+                dimension ?: throw SerializationException("Missing dimension"),
+                pos ?: throw SerializationException("Missing pos")
+            )
+        }
 }
 
-object ChunkPosSerializer : KSerializer<ChunkPos> {
-    override val descriptor = PrimitiveSerialDescriptor("ChunkPos", PrimitiveKind.LONG)
-    override fun serialize(encoder: Encoder, value: ChunkPos) {
-        encoder.encodeLong(value.toLong())
-    }
-
-    override fun deserialize(decoder: Decoder): ChunkPos {
-        return ChunkPos(decoder.decodeLong())
-    }
-}
-
+/** Saves a [BlockHitResult]. */
 object BlockHitResultSerializer : KSerializer<BlockHitResult> {
-    override val descriptor = buildClassSerialDescriptor("BlockHitResult") {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("BlockHitResult") {
         element("location", Vec3Serializer.descriptor)
         element<String>("side")
         element("blockPos", BlockPosSerializer.descriptor)
@@ -328,7 +289,6 @@ object BlockHitResultSerializer : KSerializer<BlockHitResult> {
         var pos: BlockPos? = null
         var inside: Boolean? = null
         var missed: Boolean? = null
-
         decoder.decodeStructure(descriptor) {
             while (true) {
                 when (val index = decodeElementIndex(descriptor)) {
@@ -342,31 +302,26 @@ object BlockHitResultSerializer : KSerializer<BlockHitResult> {
                 }
             }
         }
-
-        if (location == null || side == null || pos == null || inside == null || missed == null) throw SerializationException(
-            "Properties missing when decoding"
-        )
-
-        return if (missed == true) BlockHitResult.miss(location, side!!, pos) else BlockHitResult(
-            location,
-            side!!,
-            pos,
-            inside
-        )
+        if (location == null || side == null || pos == null || inside == null || missed == null)
+            throw SerializationException("Properties missing when decoding BlockHitResult")
+        return if (missed == true) BlockHitResult.miss(location, side!!, pos)
+        else BlockHitResult(location, side!!, pos, inside)
     }
 }
 
-internal val MinecraftSerializersModule = SerializersModule {
+/**
+ * The serializers klib has for the classes of Minecraft. The formats of
+ * [SerializationManager][xyz.milosworks.klib.serialization.SerializationManager] already use it. Any other
+ * format needs it to save the types of this file that start with `S`, like [SBlockPos].
+ */
+val MinecraftSerializersModule = SerializersModule {
     contextual(FriendlyByteBuf::class, FriendlyByteBufSerializer)
-
     contextual(ResourceLocation::class, ResourceLocationSerializer)
-
     contextual(Vec3i::class, Vec3iSerializer)
     contextual(Vec3::class, Vec3Serializer)
-
     contextual(BlockPos::class, BlockPosSerializer)
     contextual(ChunkPos::class, ChunkPosSerializer)
     contextual(GlobalPos::class, GlobalPosSerializer)
-
     contextual(BlockHitResult::class, BlockHitResultSerializer)
+    contextual(ItemStack::class, CodecSerializer(ItemStack.CODEC))
 }

@@ -1,0 +1,25 @@
+{
+  "states": {
+    "default": {
+      "texture": "klib:java/tab_game",
+      "texture_size": {
+        "width": 26,
+        "height": 32
+      },
+      "width": 26,
+      "height": 32
+    },
+    "hovered": {
+      "texture": "klib:java/tab_game_hovered"
+    },
+    "clicked": {
+      "texture": "klib:java/tab_game_selected"
+    },
+    "clicked_and_hovered": {
+      "texture": "klib:java/tab_game_selected_highlighted"
+    },
+    "disabled": {
+      "texture": "klib:java/tab_game_disabled"
+    }
+  }
+}

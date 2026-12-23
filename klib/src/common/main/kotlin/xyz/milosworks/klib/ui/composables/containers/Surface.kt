@@ -4,34 +4,44 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import net.minecraft.client.gui.GuiGraphics
 import xyz.milosworks.klib.ui.base.UINode
-import xyz.milosworks.klib.ui.composables.theme.LocalTheme
 import xyz.milosworks.klib.ui.composables.theme.TextureStates
 import xyz.milosworks.klib.ui.layout.Layout
+import xyz.milosworks.klib.ui.layout.containers.Box
 import xyz.milosworks.klib.ui.layout.containers.BoxMeasurePolicy
 import xyz.milosworks.klib.ui.layout.measure.Renderer
 import xyz.milosworks.klib.ui.layout.primitive.Alignment
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.debug
-import xyz.milosworks.klib.ui.modifiers.layout.sizeIn
-import xyz.milosworks.klib.ui.utils.NinePatchThemeState
-import xyz.milosworks.klib.ui.utils.SimpleThemeState
-import xyz.milosworks.klib.ui.utils.extensions.ninePatchTexture
+import xyz.milosworks.klib.ui.theme.LocalTheme
+import xyz.milosworks.klib.ui.theme.ThemeVariants
+import xyz.milosworks.klib.ui.theme.minSize
+import xyz.milosworks.klib.ui.util.extensions.drawPainter
+import xyz.milosworks.klib.ui.util.extensions.invoke
 
+/**
+ * A [Box] with a background from the current theme. [Panel] is the same with padding. If the background is
+ * not nine-sliced, the surface is at least as big as its texture.
+ *
+ * @param texture Name of the theme to draw it with.
+ * @param variant Variant of that theme. See [ThemeVariants].
+ */
 @Composable
 fun Surface(
-    contentAlignment: Alignment = Alignment.Companion.TopStart,
+    contentAlignment: Alignment = Alignment.TopStart,
     modifier: Modifier = Modifier,
     texture: String = "surface",
+    variant: String = ThemeVariants.DEFAULT,
     content: @Composable () -> Unit
 ) {
     val measurePolicy = remember(contentAlignment) { BoxMeasurePolicy(contentAlignment) }
     val theme = LocalTheme.current
     val composableTheme = theme.getComposableTheme(texture)
-    val state = composableTheme.getState(TextureStates.DEFAULT, theme.mode)
+    val painter = composableTheme.getPainter(TextureStates.DEFAULT, variant)
 
     Layout(
-        measurePolicy,
-        object : Renderer {
+        name = "Surface",
+        measurePolicy = measurePolicy,
+        renderer = object : Renderer {
             override fun render(
                 node: UINode,
                 x: Int,
@@ -40,40 +50,13 @@ fun Surface(
                 mouseX: Int,
                 mouseY: Int,
                 partialTick: Float
-            ) {
-                if (composableTheme.isNinepatch) return guiGraphics.ninePatchTexture(
-                    x,
-                    y,
-                    node.width,
-                    node.height,
-                    state as NinePatchThemeState
-                )
-
-                guiGraphics.blit(
-                    (state as SimpleThemeState).texture,
-                    x,
-                    y,
-                    state.width,
-                    state.height,
-                    state.u.toFloat(),
-                    state.v.toFloat(),
-                    state.uWidth,
-                    state.vHeight,
-                    state.textureSize.width,
-                    state.textureSize.height,
-                )
-
-                super.render(node, x, y, guiGraphics, mouseX, mouseY, partialTick)
+            ) = guiGraphics {
+                drawPainter(painter, x, y, node.width, node.height)
             }
         },
-        Modifier.debug(state.texture.toString()).apply {
-            if (!composableTheme.isNinepatch) with(composableTheme.states["default"]!!) {
-                sizeIn(
-                    minWidth = textureSize.width,
-                    minHeight = textureSize.height
-                )
-            }
-        } then modifier,
-        content
+        modifier = Modifier.debug(texture)
+            .then(painter.minSize())
+            .then(modifier),
+        content = content
     )
 }

@@ -20,6 +20,17 @@ import xyz.milosworks.klib.ui.layout.measure.Renderer
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.debug
 
+/** How big the block is compared to the composable, the same as in the inventory. */
+private const val BLOCK_SCALE = 40f / 64f
+
+/**
+ * Draws a block in 3D, stretched to the size of the composable. It has no size of its own, so give it one
+ * with `Modifier.size`. Blocks have depth, so anything that goes over one needs a
+ * [zIndex][xyz.milosworks.klib.ui.modifiers.position.zIndex] higher than 1.25 times its width.
+ *
+ * @param entity The block entity to draw, for blocks that need one to look right, like a sign with text.
+ *   Without it, blocks like chests are drawn as their item.
+ */
 @Composable
 fun Block(
     state: BlockState,
@@ -27,6 +38,7 @@ fun Block(
     modifier: Modifier = Modifier
 ) {
     Layout(
+        name = "Block",
         measurePolicy = { _, _, constraints ->
             MeasureResult(
                 constraints.minWidth,
@@ -45,18 +57,23 @@ fun Block(
             ) {
                 guiGraphics.pose().pushPose()
 
-                guiGraphics.pose().translate(x + node.width / 2f, y + node.height / 2f, 100f)
-                guiGraphics.pose().scale(40 * node.width / 64f, -40 * node.height / 64f, 40f)
+                val depth = BLOCK_SCALE * node.width
+
+                guiGraphics.pose().translate(x + node.width / 2f, y + node.height / 2f, depth)
+                guiGraphics.pose().scale(depth, -BLOCK_SCALE * node.height, depth)
+
+                val itemFallback = entity == null && state.renderShape == RenderShape.ENTITYBLOCK_ANIMATED
 
                 guiGraphics.pose().mulPose(Axis.XP.rotationDegrees(30f))
-                guiGraphics.pose().mulPose(Axis.YP.rotationDegrees(45 + 180f))
+                guiGraphics.pose().mulPose(Axis.YP.rotationDegrees(if (itemFallback) 45f else 45 + 180f))
 
                 guiGraphics.pose().translate(-.5, -.5, -.5)
 
                 @Suppress("DEPRECATION")
                 RenderSystem.runAsFancy {
                     val consumers = Minecraft.getInstance().renderBuffers().bufferSource()
-                    if (state.renderShape != RenderShape.ENTITYBLOCK_ANIMATED) {
+
+                    if (entity == null || state.renderShape != RenderShape.ENTITYBLOCK_ANIMATED) {
                         Minecraft.getInstance().blockRenderer.renderSingleBlock(
                             state, guiGraphics.pose(), consumers,
                             LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY

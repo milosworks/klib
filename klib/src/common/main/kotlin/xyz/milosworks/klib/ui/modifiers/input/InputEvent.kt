@@ -1,45 +1,72 @@
 package xyz.milosworks.klib.ui.modifiers.input
 
+/**
+ * An event of the mouse or the keyboard. A key or a character stops at the first composable that calls
+ * [consume]. The events of the mouse get to all of them anyway, so check [isConsumed] before using one.
+ */
 sealed class InputEvent {
-    internal var isConsumed: Boolean = false
+    /** Whether something already used this event. */
+    var isConsumed: Boolean = false
         private set
+
+    /** Whether the screen skips what Minecraft does with this event. */
     internal var bypassSuper: Boolean = false
         private set
 
     /**
-     * Consumes the event
+     * Marks this event as used.
      *
-     * @param bypassSuperCall If true, later the event handler will return
-     * this flag, OR the super implementation result.
+     * @param bypassSuperCall Also stops Minecraft from using it, for example to close the screen with Escape.
      */
     fun consume(bypassSuperCall: Boolean = false) {
         isConsumed = true
-        bypassSuper = bypassSuperCall
+        // once it is true it stays true, a later consume() can't undo it
+        bypassSuper = bypassSuper || bypassSuperCall
     }
 }
 
+/**
+ * An event of the mouse.
+ *
+ * @property mouseX Where the pointer is on the screen, in pixels from the left.
+ * @property mouseY Where the pointer is on the screen, in pixels from the top.
+ */
 sealed class PointerEvent(
     val type: PointerEventType,
     val mouseX: Double,
     val mouseY: Double,
 ) : InputEvent()
 
+/** A [PointerEvent] with only a type and a position. It does not know which button was pressed. */
 class BasicPointerEvent(
     type: PointerEventType,
     mouseX: Double,
     mouseY: Double,
 ) : PointerEvent(type, mouseX, mouseY)
 
+/**
+ * The wheel of the mouse moved.
+ *
+ * @property scrollX How much it moved to the sides, `0` for most mice.
+ * @property scrollY How much it moved, positive is up.
+ */
 class ScrollEvent(
-    type: PointerEventType = PointerEventType.SCROLL,
+    type: PointerEventType = PointerEventType.Scroll,
     mouseX: Double,
     mouseY: Double,
     val scrollX: Double,
     val scrollY: Double,
 ) : PointerEvent(type, mouseX, mouseY)
 
+/**
+ * The mouse moved with a button held.
+ *
+ * @property button `0` is left, `1` is right and `2` is the middle one.
+ * @property dragX How many pixels it moved since the last event, positive is right.
+ * @property dragY How many pixels it moved since the last event, positive is down.
+ */
 class DragEvent(
-    type: PointerEventType = PointerEventType.DRAG,
+    type: PointerEventType = PointerEventType.Drag,
     mouseX: Double,
     mouseY: Double,
     val button: Int,
@@ -47,13 +74,25 @@ class DragEvent(
     val dragY: Double,
 ) : PointerEvent(type, mouseX, mouseY)
 
+/**
+ * A key was pressed, or it is still held.
+ *
+ * @property keyCode One of the `GLFW_KEY_` constants of GLFW.
+ * @property scanCode The number of the key on the keyboard. It is not the same on every system.
+ * @property modifiers Which of Shift, Ctrl and Alt are held, with the `GLFW_MOD_` constants of GLFW.
+ */
 data class KeyEvent(
     val keyCode: Int,
     val scanCode: Int,
-    val modifiers: Int
+    val modifiers: Int,
 ) : InputEvent()
 
+/**
+ * A character was typed.
+ *
+ * @property modifiers Which of Shift, Ctrl and Alt are held. See [KeyEvent.modifiers].
+ */
 data class CharEvent(
     val codePoint: Char,
-    val modifiers: Int
+    val modifiers: Int,
 ) : InputEvent()

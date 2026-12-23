@@ -10,34 +10,33 @@ import xyz.milosworks.klib.ui.layout.primitive.Arrangement
 import xyz.milosworks.klib.ui.layout.primitive.LayoutDirection
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.core.get
-import xyz.milosworks.klib.ui.modifiers.position.margin.MarginModifier
 import xyz.milosworks.klib.ui.modifiers.position.padding.PaddingModifier
 import xyz.milosworks.klib.ui.modifiers.position.padding.PaddingValues
 
 /**
- * A layout that arranges its children in a vertical column from top to bottom.
+ * Puts its children one below the other. Each one can only use the height that the ones before it left, and
+ * the ones with a [weight][ColumnScope.weight] share what is left at the end.
  *
- * The `Column` composable places its children one below the other, based on the provided
- * [verticalArrangement] and [horizontalAlignment]. It allows for spacing between
- * elements and alignment control for the content within each row.
- *
- * Example usage:
- * ```
- * Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
- *     Text("Centered content")
+ * ### Example
+ * ```kotlin
+ * Column(
+ *     verticalArrangement = Arrangement.spacedBy(8),
+ *     horizontalAlignment = Alignment.CenterHorizontally,
+ * ) {
+ *     Text(Component.literal("Title"))
+ *     Text(Component.literal("Subtitle"))
  * }
  * ```
  *
- * @param verticalArrangement Defines how the children are vertically arranged. Default is [Arrangement.Top].
- * @param horizontalAlignment Defines how the children are aligned horizontally. Default is [Alignment.Start].
- * @param content The composable content to be placed inside the column.
+ * @param verticalArrangement Where the children go vertically, and how much space there is between them.
+ * @param horizontalAlignment Where the children go horizontally.
  */
 @Composable
 fun Column(
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-    content: @Composable () -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
     val measurePolicy = remember(verticalArrangement, horizontalAlignment) {
         ColumnMeasurePolicy(
@@ -45,11 +44,11 @@ fun Column(
             horizontalAlignment
         )
     }
-
     Layout(
+        name = "Column",
         measurePolicy,
         modifier = modifier,
-        content = content,
+        content = { ColumnScopeInstance.content() }
     )
 }
 
@@ -60,36 +59,27 @@ private data class ColumnMeasurePolicy(
     sumHeight = true,
     arrangementSpacing = verticalArrangement.spacing
 ) {
-    override fun placeChildren(
-        scope: MeasureScope,
-        measurables: List<Measurable>,
-        placeables: List<Placeable>,
-        width: Int,
-        height: Int
-    ): MeasureResult {
-        val positions = IntArray(placeables.size)
+    override fun placeChildren(scope: MeasureScope, measurables: List<Measurable>, placeables: List<Placeable>, width: Int, height: Int): MeasureResult {
+        val childCount = placeables.size
+        val positions = IntArray(childCount)
+        val sizes = IntArray(childCount)
+        for (index in 0 until childCount) {
+            sizes[index] = placeables[index].height
+        }
+
         verticalArrangement.arrange(
             totalSize = height,
-            sizes = placeables.map { it.height }.toIntArray(),
+            sizes = sizes,
             outPositions = positions
         )
+
         return MeasureResult(width, height) {
-            val inset =
-                (scope as? LayoutNode)?.modifier?.get<PaddingModifier>()?.padding ?: PaddingValues()
-            var accumulatedOutset = 0
-            placeables.forEachIndexed { index, placeable ->
-                val x = horizontalAlignment.align(
-                    placeable.width,
-                    width,
-                    LayoutDirection.Ltr
-                ) + inset.left
-                val y = positions[index] + accumulatedOutset + inset.top
+            val inset = (scope as? LayoutNode)?.get<PaddingModifier>()?.padding
+                ?: PaddingValues()
 
-                placeable.placeAt(x, y)
-
-                (measurables[index] as? LayoutNode)?.get<MarginModifier>()?.let { outset ->
-                    accumulatedOutset += outset.vertical
-                }
+            for (index in 0 until childCount) {
+                val child = placeables[index]
+                child.placeAt(horizontalAlignment.align(child.width, width, LayoutDirection.Ltr) + inset.left, positions[index] + inset.top)
             }
         }
     }

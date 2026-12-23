@@ -1,19 +1,28 @@
 package xyz.milosworks.klib.neoforge
 
-import net.neoforged.bus.api.IEventBus
+import dev.nyon.klf.MOD_BUS
 import net.neoforged.fml.common.Mod
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent
+import net.neoforged.fml.loading.FMLEnvironment
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent
 import xyz.milosworks.klib.KLib
 
 @Mod(KLib.ID)
-class KLibNeoForge(modBus: IEventBus) {
+object KLibNeoForge {
     init {
-        modBus.addListener<FMLConstructModEvent> {
+        MOD_BUS.addListener<FMLConstructModEvent> {
             KLib.init()
         }
-        modBus.addListener<FMLClientSetupEvent> {
+        MOD_BUS.addListener<FMLClientSetupEvent> {
             KLib.initClient()
+        }
+        MOD_BUS.addListener<RegisterClientReloadListenersEvent> {
+            KLib.initClientListeners()
+        }
+        if (FMLEnvironment.dist.isClient) {
+            MOD_BUS.addListener<RegisterGuiLayersEvent>(::registerHudLayers)
         }
     }
 }

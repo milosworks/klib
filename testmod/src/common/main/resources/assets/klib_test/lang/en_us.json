@@ -1,4 +1,5 @@
 {
 	"block.klib_test.test": "Test",
+	"item.klib_test.test_item": "Test Item",
 	"tooltips.klib_test.uwu": "Uwu Test"
 }

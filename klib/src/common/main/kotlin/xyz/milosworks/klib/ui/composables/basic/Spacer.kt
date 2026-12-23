@@ -7,19 +7,24 @@ import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.layout.fillMaxSize
 
 /**
- * A layout composable that takes up empty space.
+ * Empty space. Give it a size to leave a gap, or `Modifier.weight(1f)` to push what comes after it to the
+ * end of a row or column. With no modifier it takes all the space left, and nothing after it fits.
  *
- * `Spacer` is useful for creating flexible gaps between UI elements
- * without adding visual elements.
+ * ### Example
+ * ```kotlin
+ * Row {
+ *     Text(Component.literal("Left"))
+ *     Spacer(Modifier.weight(1f))
+ *     Text(Component.literal("Right"))
+ * }
+ * ```
  */
 @Composable
 fun Spacer(modifier: Modifier = Modifier) {
     Layout(
+        name = "Spacer",
         measurePolicy = { _, _, constraints ->
-            MeasureResult(
-                constraints.minWidth,
-                constraints.minHeight
-            ) {}
+            MeasureResult(constraints.minWidth, constraints.minHeight) {}
         },
         modifier = modifier.fillMaxSize(),
     )

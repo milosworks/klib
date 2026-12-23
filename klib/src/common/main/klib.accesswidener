@@ -1,0 +1,34 @@
+accessWidener	v2	named
+
+# Slot repositioning - ComposeContainerMenu drives slot positions from the Compose layout
+# rather than from fixed constructor coordinates, so it writes x/y after construction.
+mutable	field	net/minecraft/world/inventory/Slot	x	I
+mutable	field	net/minecraft/world/inventory/Slot	y	I
+
+# Slot list rebuilding - ComposeContainerMenu clears and rebuilds the whole slot list when the
+# layout reports new slot groups, which means clearing vanilla's parallel sync lists too.
+transitive-accessible	field	net/minecraft/world/inventory/AbstractContainerMenu	remoteSlots	Lnet/minecraft/core/NonNullList;
+transitive-accessible	field	net/minecraft/world/inventory/AbstractContainerMenu	lastSlots	Lnet/minecraft/core/NonNullList;
+
+# SerializationManager resolves a DelegatingOps (e.g. RegistryOps) to the ops it wraps, since
+# the wrapper itself is never registered.
+accessible	field	net/minecraft/resources/DelegatingOps	delegate	Lcom/mojang/serialization/DynamicOps;
+
+# Screen/menu plumbing, for registering Compose screens and pulling vanilla widgets back out
+# of a screen that a Compose layout has taken over.
+accessible	method	net/minecraft/client/gui/screens/MenuScreens	register	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/gui/screens/MenuScreens$ScreenConstructor;)V
+accessible	method	net/minecraft/client/gui/screens/Screen	removeWidget	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V
+
+# Vanilla creative tab keys, exposed transitively so dependent mods can place their items into
+# vanilla tabs through klib's registry helpers.
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	BUILDING_BLOCKS	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	COLORED_BLOCKS	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	NATURAL_BLOCKS	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	FUNCTIONAL_BLOCKS	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	REDSTONE_BLOCKS	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	TOOLS_AND_UTILITIES	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	COMBAT	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	FOOD_AND_DRINKS	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	INGREDIENTS	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	SPAWN_EGGS	Lnet/minecraft/resources/ResourceKey;
+transitive-accessible	field	net/minecraft/world/item/CreativeModeTabs	OP_BLOCKS	Lnet/minecraft/resources/ResourceKey;

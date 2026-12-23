@@ -4,17 +4,20 @@ import androidx.compose.runtime.Stable
 import xyz.milosworks.klib.ui.modifiers.core.ContentDrawScope
 import xyz.milosworks.klib.ui.modifiers.core.DrawModifier
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
-import xyz.milosworks.klib.ui.utils.KColor
-import xyz.milosworks.klib.ui.utils.extensions.drawRectOutline
+import xyz.milosworks.klib.ui.util.KColor
+import xyz.milosworks.klib.ui.util.extensions.drawRectOutline
 
 /**
- * A modifier that adds a border around a composable.
+ * Draws a border on the edges of the composable. See [border].
  *
- * @param thickness The width of the border in pixels.
- * @param color The ARGB color of the border.
+ * @property color In ARGB.
+ * @property thickness In pixels.
  */
-data class BorderModifier(val color: Int, val thickness: Int) : Modifier.Element<BorderModifier>,
-    DrawModifier {
+data class BorderModifier(
+    val color: Int,
+    val thickness: Int,
+) : Modifier.Element<BorderModifier>, DrawModifier {
+
     override fun mergeWith(other: BorderModifier): BorderModifier = other
 
     override fun ContentDrawScope.draw() {
@@ -23,24 +26,25 @@ data class BorderModifier(val color: Int, val thickness: Int) : Modifier.Element
     }
 
     override fun toString(): String =
-        "BorderModifier(width=${thickness}, color=#${String.format("%08X", color)})"
+        "BorderModifier(width=$thickness, color=#${String.format("%08X", color)})"
 }
 
 /**
- * Adds a border to the composable with a specified width and color.
+ * Draws a border on the inner edges of this composable. It does not take up space and the content is drawn
+ * over it. Add some padding to keep them apart.
  *
- * @param thickness The width of the border in pixels.
- * @param color The color of the border.
+ * @param thickness In pixels.
  */
 @Stable
 fun Modifier.border(color: KColor, thickness: Int = 1): Modifier =
     this then BorderModifier(color.argb, thickness)
 
 /**
- * Adds a border to the composable with a specified width and color.
+ * Draws a border on the inner edges of this composable. It does not take up space and the content is drawn
+ * over it. Add some padding to keep them apart.
  *
- * @param thickness The width of the border in pixels.
- * @param color The color of the border.
+ * @param color In ARGB.
+ * @param thickness In pixels.
  */
 @Stable
 fun Modifier.border(color: Int, thickness: Int = 1): Modifier =

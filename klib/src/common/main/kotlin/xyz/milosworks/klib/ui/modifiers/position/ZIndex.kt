@@ -3,19 +3,9 @@ package xyz.milosworks.klib.ui.modifiers.position
 import androidx.compose.runtime.Stable
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 
-/**
- * A modifier that specifies the z-index of a composable relative to its siblings.
- *
- * This modifier allows you to control the rendering and input order of composables. Elements with a
- * higher z-index will be rendered on top of their siblings with a lower z-index. The final
- * depth is calculated hierarchically.
- *
- * @param zIndex The z-index value. Higher values are rendered on top of siblings.
- */
+/** A modifier that specifies the z-index of a composable relative to its siblings. See `Modifier.zIndex`. */
 data class ZIndexModifier(val zIndex: Float) : Modifier.Element<ZIndexModifier> {
-    /**
-     * When multiple zIndex modifiers are chained, the last one applied (the 'other') wins.
-     */
+    /** If a composable has more than one `zIndex`, the last one is used. */
     override fun mergeWith(other: ZIndexModifier): ZIndexModifier = other
 
     override fun toString(): String = "ZIndexModifier(zIndex=$zIndex)"
@@ -24,11 +14,10 @@ data class ZIndexModifier(val zIndex: Float) : Modifier.Element<ZIndexModifier> 
 /**
  * Applies a z-index to the composable, affecting drawing and input order relative to its siblings.
  *
- * This modifier controls the order in which composables are rendered. An element with a higher
- * z-index will appear in front of a sibling element with a lower z-index. This effect is
- * hierarchical: the z-index is added to the parent's calculated depth.
+ * An element with a higher z-index will appear in front of a sibling element with a lower z-index, and with
+ * the same one the last sibling is in front. The z-index is added to the one of its parent.
  *
- * @param zIndex The z-index value to apply.
+ * @param zIndex The z-index value to apply, `0` by default.
  */
 @Stable
 fun Modifier.zIndex(zIndex: Float): Modifier = this then ZIndexModifier(zIndex)

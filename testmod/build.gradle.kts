@@ -3,7 +3,6 @@
 import net.msrandom.stubs.GenerateStubApi
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
-
 plugins {
     idea
 
@@ -18,29 +17,28 @@ plugins {
 }
 
 repositories {
-    cloche.librariesMinecraft()
-
     mavenCentral()
     google()
 
     maven("https://maven.terraformersmc.com/") { name = "Terraformers" }
-    maven("https://thedarkcolour.github.io/KotlinForForge/") { name = "KFF" }
+    maven("https://repo.nyon.dev/releases") { name = "KLF" }
     maven("https://maven.architectury.dev/") { name = "Architectury " }
+    maven("https://maven.resourcefulbees.com/repository/maven-public/") { name = "Terrarium" }
 
     cloche {
+        librariesMinecraft()
         main()
-
         mavenNeoforged()
         mavenNeoforgedMeta()
         mavenFabric()
-
         mavenParchment()
     }
 }
 
+val id: String by project
+
 cloche {
     metadata {
-        val id: String by project
         val name: String by project
         val license: String by project
         val description: String by project
@@ -64,16 +62,13 @@ cloche {
     }
 
     common {
+        accessWideners.from(project(":klib").file("src/common/main/klib.accesswidener"))
+
         dependencies {
             compileOnly(libs.kotlin.stdlib)
             compileOnly(libs.kotlinx.serialization.asProvider())
-
-            compileOnlyApi(libs.kotlinx.serialization.json)
-            compileOnlyApi(libs.kotlinx.serialization.cbor)
-
-            api(libs.kotlinx.serialization.nbt)
-
-            api(compose.dependencies.runtime)
+            compileOnly(libs.kotlinx.serialization.json)
+            compileOnly(libs.kotlinx.serialization.cbor)
 
             modImplementation(projects.klib)
         }
@@ -82,9 +77,19 @@ cloche {
     neoforge {
         loaderVersion = libs.versions.neoforge.loader.get()
 
+        metadata {
+            modLoader = "klf"
+            loaderVersion("1")
+
+            require(id, project.version.toString())
+            require("architectury", libs.versions.architectury.get())
+        }
+
         dependencies {
             modImplementation(stripIncludes(libs.kotlin.neoforge))
             modImplementation(libs.architectury.neoforge)
+
+            modApi(libs.csl.neoforge)
 
             legacyClasspath(dependencies.kotlin("reflect").toString())
 
@@ -110,14 +115,23 @@ cloche {
                 value = "xyz.milosworks.ktest.fabric.KTestFabric"
                 adapter = "kotlin"
             }
+
+            require(id, project.version.toString())
+            require("fabric-language-kotlin", libs.versions.kotlin.fabric.get())
+            require("fabric-api", libs.versions.fabric.api.get())
+            require("architectury", libs.versions.architectury.get())
+            suggest("modmenu", "11.0.4")
         }
 
         dependencies {
             fabricApi(libs.versions.fabric.api.get())
+
             modImplementation(libs.kotlin.fabric)
             modImplementation(libs.architectury.fabric)
 
-            modImplementation("com.terraformersmc:modmenu:11.0.3")
+            modImplementation("com.terraformersmc:modmenu:11.0.4")
+
+            modApi(libs.csl.fabric)
         }
     }
 
@@ -125,12 +139,39 @@ cloche {
         runs {
             client {
                 arguments.addAll("--username", "Vyrek_", "--quickPlaySingleplayer", "Test")
+                jvmArguments.add("-XX:+AllowEnhancedClassRedefinition")
             }
         }
     }
 }
 
+dependencies {
+    compileOnly(projects.klib)
+}
+
+if (System.getProperty("idea.sync.active", "false").toBoolean()) {
+    val klibCommonClasses = files(
+        project(":klib").layout.buildDirectory.dir("classes/java/main"),
+        project(":klib").layout.buildDirectory.dir("classes/kotlin/main"),
+    )
+
+    sourceSets.matching { it.name == "neoforge" || it.name == "fabric" }.configureEach {
+        compileClasspath += klibCommonClasses
+    }
+}
+
+java {
+    withSourcesJar()
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
 kotlin {
+    compilerOptions {
+        freeCompilerArgs =
+            listOf("-Xmulti-platform", "-Xno-check-actual", "-Xexpect-actual-classes", "-Xcontext-parameters")
+    }
     jvmToolchain(21)
 }
 

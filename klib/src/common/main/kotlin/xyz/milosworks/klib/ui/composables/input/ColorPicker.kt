@@ -17,10 +17,11 @@ import xyz.milosworks.klib.ui.modifiers.input.PointerEvent
 import xyz.milosworks.klib.ui.modifiers.input.PointerEventType
 import xyz.milosworks.klib.ui.modifiers.input.onDrag
 import xyz.milosworks.klib.ui.modifiers.input.onPointerEvent
-import xyz.milosworks.klib.ui.utils.HsvColor
-import xyz.milosworks.klib.ui.utils.KColor
-import xyz.milosworks.klib.ui.utils.extensions.drawRectOutline
-import xyz.milosworks.klib.ui.utils.extensions.fillGradient
+import xyz.milosworks.klib.ui.util.HsvColor
+import xyz.milosworks.klib.ui.util.KColor
+import xyz.milosworks.klib.ui.util.extensions.drawRectOutline
+import xyz.milosworks.klib.ui.util.extensions.fillGradient
+import xyz.milosworks.klib.ui.util.extensions.invoke
 import kotlin.math.max
 
 @Composable
@@ -29,86 +30,57 @@ private fun SaturationValueArea(
     hue: Float,
     saturation: Float,
     value: Float,
-    onSaturationValueChanged: (saturation: Float, value: Float) -> Unit
+    onSaturationValueChanged: (saturation: Float, value: Float) -> Unit,
 ) {
-    val onEvent = { uiNode: LayoutNode, event: PointerEvent ->
-        val newSaturation =
-            ((event.mouseX - uiNode.absoluteCoords.x) / uiNode.width).toFloat()
-                .coerceIn(0f, 1f)
-        val newValue =
-            (1f - ((event.mouseY - uiNode.absoluteCoords.y) / uiNode.height).toFloat()).coerceIn(
-                0f,
-                1f
-            )
-        onSaturationValueChanged(newSaturation, newValue)
+    val onEvent = { node: LayoutNode, event: PointerEvent ->
+        val newSat = ((event.mouseX - node.absoluteCoords.x) / node.width).toFloat().coerceIn(0f, 1f)
+        val newVal = (1f - ((event.mouseY - node.absoluteCoords.y) / node.height).toFloat()).coerceIn(0f, 1f)
+        onSaturationValueChanged(newSat, newVal)
         event.consume()
     }
 
     Layout(
-        measurePolicy = { _, _, constraints ->
-            MeasureResult(
-                constraints.minWidth,
-                constraints.minHeight
-            ) {}
-        },
+        name = "SaturationValueArea",
+        measurePolicy = { _, _, constraints -> MeasureResult(constraints.minWidth, constraints.minHeight) {} },
         renderer = object : Renderer {
             override fun render(
-                node: UINode, x: Int, y: Int, guiGraphics: GuiGraphics,
-                mouseX: Int, mouseY: Int, partialTick: Float
-            ) {
-                guiGraphics.fillGradient(
-                    x,
-                    y,
-                    node.width,
-                    node.height,
-                    // Top-Left
-                    KColor.ofHsv(hue, 0f, 1f).argb,
-                    // Top-Right
-                    KColor.ofHsv(hue, 1f, 1f).argb,
-                    // Bottom-Left
-                    KColor.ofHsv(hue, 0f, 0f).argb,
-                    // Bottom-Right
-                    KColor.ofHsv(hue, 1f, 0f).argb
+                node: UINode,
+                x: Int,
+                y: Int,
+                guiGraphics: GuiGraphics,
+                mouseX: Int,
+                mouseY: Int,
+                partialTick: Float,
+            ) = guiGraphics {
+                fillGradient(
+                    x, y, node.width, node.height,
+                    KColor.ofHsv(hue, 0f, 1f).argb, KColor.ofHsv(hue, 1f, 1f).argb,
+                    KColor.ofHsv(hue, 0f, 0f).argb, KColor.ofHsv(hue, 1f, 0f).argb
                 )
-
-                guiGraphics.drawRectOutline(
+                drawRectOutline(
                     x + (saturation * node.width).toInt() - 2,
                     y + ((1 - value) * node.height).toInt() - 2,
-                    4,
-                    4,
-                    KColor.WHITE.argb
+                    4, 4, KColor.WHITE.argb
                 )
             }
         },
         modifier = modifier
-            .onPointerEvent(PointerEventType.PRESS, onEvent)
-            .onDrag(onDragEvent = onEvent)
+            .onPointerEvent(PointerEventType.Press, onEvent = onEvent)
+            .onDrag(onDragEvent = onEvent),
     )
 }
 
 @Composable
-private fun HueBar(
-    modifier: Modifier = Modifier,
-    hue: Float,
-    onHueChanged: (hue: Float) -> Unit
-) {
+private fun HueBar(modifier: Modifier = Modifier, hue: Float, onHueChanged: (Float) -> Unit) {
     val onEvent = { node: LayoutNode, event: PointerEvent ->
-        val newHue =
-            (1f - ((event.mouseY - node.absoluteCoords.y) / node.height).toFloat()).coerceIn(
-                0f,
-                1f
-            )
+        val newHue = (1f - ((event.mouseY - node.absoluteCoords.y) / node.height).toFloat()).coerceIn(0f, 1f)
         onHueChanged(newHue)
         event.consume()
     }
 
     Layout(
-        measurePolicy = { _, _, constraints ->
-            MeasureResult(
-                constraints.minWidth,
-                constraints.minHeight
-            ) {}
-        },
+        name = "HueBar",
+        measurePolicy = { _, _, constraints -> MeasureResult(constraints.minWidth, constraints.minHeight) {} },
         renderer = object : Renderer {
             override fun render(
                 node: UINode,
@@ -117,54 +89,31 @@ private fun HueBar(
                 guiGraphics: GuiGraphics,
                 mouseX: Int,
                 mouseY: Int,
-                partialTick: Float
-            ) {
+                partialTick: Float,
+            ) = guiGraphics {
                 for (j in 0 until node.height) {
-                    val currentHue = 1f - (j.toFloat() / node.height)
-                    guiGraphics.fill(
-                        x,
-                        y + j,
-                        x + node.width,
-                        y + j + 1,
-                        KColor.ofHsv(currentHue, 1f, 1f).argb
-                    )
+                    fill(x, y + j, x + node.width, y + j + 1, KColor.ofHsv(1f - (j.toFloat() / node.height), 1f, 1f).argb)
                 }
-
-                guiGraphics.drawRectOutline(
-                    x - 1,
-                    y + ((1 - hue) * node.height).toInt() - 1,
-                    node.width + 2,
-                    3,
-                    KColor.WHITE.argb
-                )
+                drawRectOutline(x - 1, y + ((1 - hue) * node.height).toInt() - 1, node.width + 2, 3, KColor.WHITE.argb)
             }
         },
         modifier = modifier
-            .onPointerEvent(PointerEventType.PRESS, onEvent)
-            .onDrag(onDragEvent = onEvent)
+            .onPointerEvent(PointerEventType.Press, onEvent = onEvent)
+            .onDrag(onDragEvent = onEvent),
     )
 }
 
 @Composable
-private fun AlphaBar(
-    modifier: Modifier = Modifier,
-    color: HsvColor,
-    onAlphaChanged: (alpha: Float) -> Unit
-) {
+private fun AlphaBar(modifier: Modifier = Modifier, color: HsvColor, onAlphaChanged: (Float) -> Unit) {
     val onEvent = { node: LayoutNode, event: PointerEvent ->
-        val newAlpha =
-            ((event.mouseX - node.absoluteCoords.x) / node.width).toFloat().coerceIn(0f, 1f)
+        val newAlpha = ((event.mouseX - node.absoluteCoords.x) / node.width).toFloat().coerceIn(0f, 1f)
         onAlphaChanged(newAlpha)
         event.consume()
     }
 
     Layout(
-        measurePolicy = { _, _, constraints ->
-            MeasureResult(
-                constraints.minWidth,
-                constraints.minHeight
-            ) {}
-        },
+        name = "AlphaBar",
+        measurePolicy = { _, _, constraints -> MeasureResult(constraints.minWidth, constraints.minHeight) {} },
         renderer = object : Renderer {
             override fun render(
                 node: UINode,
@@ -173,72 +122,48 @@ private fun AlphaBar(
                 guiGraphics: GuiGraphics,
                 mouseX: Int,
                 mouseY: Int,
-                partialTick: Float
-            ) {
+                partialTick: Float,
+            ) = guiGraphics {
                 val checkerSize = 4
                 for (cx in 0 until node.width step checkerSize) {
                     for (cy in 0 until node.height step checkerSize) {
-                        val c =
+                        fill(
+                            x + cx, y + cy, x + cx + checkerSize, y + cy + checkerSize,
                             if ((cx / checkerSize + cy / checkerSize) % 2 == 0) KColor.WHITE.rgb else KColor.LIGHT_GRAY.rgb
-                        guiGraphics.fill(
-                            x + cx,
-                            y + cy,
-                            x + cx + checkerSize,
-                            y + cy + checkerSize,
-                            c
                         )
                     }
                 }
-
-                val opaqueColor = color.copy(alpha = 1f).toKColor().argb
-                // we make the transparent color have a hue so it's not just black
-                val transparentColor = color.copy(alpha = 0f).toKColor().argb
-
-                guiGraphics.fillGradient(
-                    x,
-                    y,
-                    node.width,
-                    node.height,
-                    // Top-Left
-                    transparentColor,
-                    // Top-Right
-                    opaqueColor,
-                    // Bottom-Left
-                    transparentColor,
-                    // Bottom-Right
-                    opaqueColor
-                )
-
-                guiGraphics.drawRectOutline(
-                    x + (color.alpha * node.width).toInt() - 1,
-                    y - 1,
-                    3,
-                    node.height + 2,
-                    KColor.WHITE.argb
-                )
+                val opaque = color.copy(alpha = 1f).toKColor().argb
+                val transparent = color.copy(alpha = 0f).toKColor().argb
+                fillGradient(x, y, node.width, node.height, transparent, opaque, transparent, opaque)
+                drawRectOutline(x + (color.alpha * node.width).toInt() - 1, y - 1, 3, node.height + 2, KColor.WHITE.argb)
             }
         },
         modifier = modifier
-            .onPointerEvent(PointerEventType.PRESS, onEvent)
-            .onDrag(onDragEvent = onEvent)
+            .onPointerEvent(PointerEventType.Press, onEvent = onEvent)
+            .onDrag(onDragEvent = onEvent),
     )
 }
 
 /**
- * A Color Picker composable that allows for selection of a color via HSV and Alpha sliders.
+ * Lets you pick a color and how transparent it is. It takes all the space it has, so give it a size with
+ * `Modifier.size`.
  *
- * This composable is fully controlled. It displays the color provided in the `color` parameter
- * and reports any user interactions via the `onColorChanged` callback. The caller is responsible
- * for creating and remembering the state.
+ * ### Example
+ * ```kotlin
+ * var color by remember { mutableStateOf(HsvColor.from(KColor.RED)) }
+ * ColorPicker(
+ *     color = color,
+ *     modifier = Modifier.size(200, 150),
+ *     onColorChanged = { color = it },
+ * )
+ * ```
  *
- * @param color The current HsvColor to display.
- * @param showAlphaBar Whether to show the alpha slider.
- * @param alphaBarHeight The height of the alpha slider.
- * @param hueBarWidth The width of the hue slider.
- * @param barPadding The padding between the main color area and the sliders.
- * @param modifier Modifiers to apply to the color picker container. A size modifier (e.g., Modifier.size(width, height))
- * is required for the picker to be rendered correctly.
- * @param onColorChanged A callback that is triggered when the user interacts with the picker. It provides the new HsvColor value.
+ * @param showAlphaBar Whether the transparency can be changed.
+ * @param alphaBarHeight Height of the bar for the transparency, in pixels.
+ * @param hueBarWidth Width of the bar with all the colors, in pixels.
+ * @param barPadding Space between the bars and the rest, in pixels.
+ * @param onColorChanged Called with the new color while it is being picked. Pass it back as [color].
  */
 @Composable
 fun ColorPicker(
@@ -250,93 +175,44 @@ fun ColorPicker(
     modifier: Modifier = Modifier,
     onColorChanged: (HsvColor) -> Unit,
 ) {
-    val updatedOnColorChanged by rememberUpdatedState(onColorChanged)
+    val updatedCallback by rememberUpdatedState(onColorChanged)
 
     val measurePolicy = remember(showAlphaBar, alphaBarHeight, hueBarWidth, barPadding) {
         MeasurePolicy { _, measurables, constraints ->
             if (showAlphaBar) {
-                check(measurables.size == 3) { "ColorPicker expected 3 children when showAlphaBar is true" }
-                val (svMeasurable, alphaMeasurable, hueMeasurable) = measurables
-
-                val finalHueBarWidth = hueBarWidth
-                val finalAlphaBarHeight = alphaBarHeight
-                val padding = barPadding
-
-                val svAreaWidth = max(0, constraints.maxWidth - finalHueBarWidth - padding)
-                val svAreaHeight = max(0, constraints.maxHeight - finalAlphaBarHeight - padding)
-
-                val svPlaceable = svMeasurable.measure(
-                    Constraints(svAreaWidth, svAreaWidth, svAreaHeight, svAreaHeight)
-                )
-                val alphaPlaceable = alphaMeasurable.measure(
-                    Constraints(svAreaWidth, svAreaWidth, finalAlphaBarHeight, finalAlphaBarHeight)
-                )
-                val huePlaceable = hueMeasurable.measure(
-                    Constraints(
-                        finalHueBarWidth,
-                        finalHueBarWidth,
-                        constraints.maxHeight,
-                        constraints.maxHeight
-                    )
-                )
-
+                check(measurables.size == 3) { "ColorPicker with showAlphaBar=true expects exactly 3 children" }
+                val (svM, alphaM, hueM) = measurables
+                val svW = max(0, constraints.maxWidth - hueBarWidth - barPadding)
+                val svH = max(0, constraints.maxHeight - alphaBarHeight - barPadding)
+                val svP = svM.measure(Constraints(svW, svW, svH, svH))
+                val alphaP = alphaM.measure(Constraints(svW, svW, alphaBarHeight, alphaBarHeight))
+                val hueP = hueM.measure(Constraints(hueBarWidth, hueBarWidth, constraints.maxHeight, constraints.maxHeight))
                 MeasureResult(constraints.maxWidth, constraints.maxHeight) {
-                    svPlaceable.placeAt(0, 0)
-                    alphaPlaceable.placeAt(0, svPlaceable.height + padding)
-                    huePlaceable.placeAt(svPlaceable.width + padding, 0)
+                    svP.placeAt(0, 0)
+                    alphaP.placeAt(0, svP.height + barPadding)
+                    hueP.placeAt(svP.width + barPadding, 0)
                 }
             } else {
-                check(measurables.size == 2) { "ColorPicker expected 2 children when showAlphaBar is false" }
-                val (svMeasurable, hueMeasurable) = measurables
-
-                val svAreaWidth = max(0, constraints.maxWidth - hueBarWidth - barPadding)
-                val svAreaHeight = constraints.maxHeight
-
-                val svPlaceable = svMeasurable.measure(
-                    Constraints(svAreaWidth, svAreaWidth, svAreaHeight, svAreaHeight)
-                )
-                val huePlaceable = hueMeasurable.measure(
-                    Constraints(
-                        hueBarWidth,
-                        hueBarWidth,
-                        constraints.maxHeight,
-                        constraints.maxHeight
-                    )
-                )
-
+                check(measurables.size == 2) { "ColorPicker with showAlphaBar=false expects exactly 2 children" }
+                val (svM, hueM) = measurables
+                val svW = max(0, constraints.maxWidth - hueBarWidth - barPadding)
+                val svP = svM.measure(Constraints(svW, svW, constraints.maxHeight, constraints.maxHeight))
+                val hueP = hueM.measure(Constraints(hueBarWidth, hueBarWidth, constraints.maxHeight, constraints.maxHeight))
                 MeasureResult(constraints.maxWidth, constraints.maxHeight) {
-                    svPlaceable.placeAt(0, 0)
-                    huePlaceable.placeAt(svPlaceable.width + barPadding, 0)
+                    svP.placeAt(0, 0)
+                    hueP.placeAt(svP.width + barPadding, 0)
                 }
             }
         }
     }
 
-    Layout(
-        measurePolicy = measurePolicy,
-        modifier = modifier
-    ) {
-        SaturationValueArea(
-            hue = color.hue,
-            saturation = color.saturation,
-            value = color.value,
-            onSaturationValueChanged = { saturation, value ->
-                updatedOnColorChanged(color.copy(saturation = saturation, value = value))
-            }
-        )
-        if (showAlphaBar) {
-            AlphaBar(
-                color = color,
-                onAlphaChanged = { alpha ->
-                    updatedOnColorChanged(color.copy(alpha = alpha))
-                }
-            )
+    Layout(name = "ColorPicker", measurePolicy = measurePolicy, modifier = modifier) {
+        SaturationValueArea(hue = color.hue, saturation = color.saturation, value = color.value) { s, v ->
+            updatedCallback(color.copy(saturation = s, value = v))
         }
-        HueBar(
-            hue = color.hue,
-            onHueChanged = { hue ->
-                updatedOnColorChanged(color.copy(hue = hue))
-            }
-        )
+        if (showAlphaBar) {
+            AlphaBar(color = color) { a -> updatedCallback(color.copy(alpha = a)) }
+        }
+        HueBar(hue = color.hue) { h -> updatedCallback(color.copy(hue = h)) }
     }
 }

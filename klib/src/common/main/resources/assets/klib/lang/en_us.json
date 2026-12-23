@@ -1,0 +1,5 @@
+{
+  "config.klib.title": "klib",
+  "config.klib.debug_mode": "Debug mode",
+  "config.klib.debug_mode.description": "Ctrl+Shift+D shows the layout overlay on klib screens. Hold Shift for each node's modifiers."
+}

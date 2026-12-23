@@ -11,5 +11,6 @@ object KLibFabric : ModInitializer, ClientModInitializer {
 
     override fun onInitializeClient() {
         KLib.initClient()
+        KLib.initClientListeners()
     }
 }
