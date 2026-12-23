@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>MilosWorks Maven</title>
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<div class="perch"><h1>MilosWorks Maven</h1><i class="face"></i></div>
+
+<h2>Add it to Gradle</h2>
+<div class="perch"><h3>build.gradle.kts</h3><i class="resting"></i></div>
+<pre><b>repositories</b> {
+    <b>maven</b>(<em>"https://maven.milosworks.xyz/releases"</em>)
+}
+
+<b>dependencies</b> {
+    <b>modImplementation</b>(<em>"xyz.milosworks:klib:0.1.0-alpha.1"</em>)
+}</pre>
+<div class="perch"><h3>build.gradle</h3><i class="banana"></i></div>
+<pre><b>repositories</b> {
+    <b>maven</b> { url = <em>"https://maven.milosworks.xyz/releases"</em> }
+}
+
+<b>dependencies</b> {
+    <b>modImplementation</b> <em>"xyz.milosworks:klib:0.1.0-alpha.1"</em>
+}</pre>
+
+<h2>Browse</h2>
+<pre><a href="releases/">releases/</a></pre>
+</body>
+</html>
