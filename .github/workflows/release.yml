@@ -14,6 +14,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/checkout@v7
         with:
@@ -27,15 +29,32 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Publish klib
-        run: ./gradlew -Pversion="${GITHUB_REF_NAME#v}" :klib:publish
-
-      - name: Update the site
+      - name: Build jars
         run: |
+          ./gradlew -Pversion="${GITHUB_REF_NAME#v}" :klib:writeModId :klib:generateFabricMappingsArtifact
+          ./gradlew -Pversion="${GITHUB_REF_NAME#v}" :klib:assemble
+
+      - name: Add commits and jars to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.release.body }}
+        run: |
+          node .github/release_notes.ts "$GITHUB_REF_NAME" > klib/build/notes.md
+          gh release edit "$GITHUB_REF_NAME" --notes-file klib/build/notes.md
+          gh release upload "$GITHUB_REF_NAME" klib/build/libs/*-neoforge.jar klib/build/libs/*-fabric.jar --clobber
+
+      - name: Publish to the Maven
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ -d "repo/releases/xyz/milosworks/klib/$VERSION" ]; then
+            echo "klib $VERSION is already in the Maven"
+            exit 0
+          fi
+          ./gradlew -Pversion="$VERSION" :klib:publish
           cd repo
           node site/build.ts
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "klib ${GITHUB_REF_NAME#v}"
+          git commit -m "klib $VERSION"
           git push origin maven
