@@ -2,11 +2,14 @@ package xyz.milosworks.klib.neoforge
 
 import net.minecraft.resources.ResourceLocation
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers
 import xyz.milosworks.klib.KLib
 import xyz.milosworks.klib.ui.hud.HudHost
 import xyz.milosworks.klib.ui.hud.VanillaHudLayer
+import xyz.milosworks.klib.ui.hud.VanillaHudPart
 import xyz.milosworks.klib.util.get
+import xyz.milosworks.klib.util.minecraftClient
 
 private val VanillaHudLayer.location: ResourceLocation
     get() = when (this) {
@@ -40,4 +43,16 @@ internal fun registerHudLayers(event: RegisterGuiLayersEvent) {
     event.registerAbove(VanillaHudLayer.entries.last().location, KLib["hud/$last"]) { guiGraphics, deltaTracker ->
         HudHost.render(last, guiGraphics, deltaTracker)
     }
+}
+
+internal fun hideVanillaHud(event: RenderGuiLayerEvent.Pre) {
+    val part = when (event.name) {
+        // a spectator has their menu there, and that one stays
+        VanillaGuiLayers.HOTBAR if minecraftClient.player?.isSpectator == false -> VanillaHudPart.Hotbar
+        VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL, VanillaGuiLayers.JUMP_METER ->
+            VanillaHudPart.Experience
+
+        else -> return
+    }
+    if (HudHost.isHidden(part)) event.isCanceled = true
 }

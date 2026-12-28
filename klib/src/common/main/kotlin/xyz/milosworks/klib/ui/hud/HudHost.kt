@@ -28,6 +28,19 @@ internal object HudHost {
     private val slots = List(VanillaHudLayer.entries.size + 1) { mutableListOf<Layer>() }
     private val ticks = mutableIntStateOf(0)
 
+    // how many HUDs hide each part
+    private val hiders = IntArray(VanillaHudPart.entries.size)
+
+    fun hide(part: VanillaHudPart) {
+        hiders[part.ordinal]++
+    }
+
+    fun show(part: VanillaHudPart) {
+        hiders[part.ordinal]--
+    }
+
+    fun isHidden(part: VanillaHudPart): Boolean = hiders[part.ordinal] > 0
+
     fun render(slot: Int, guiGraphics: GuiGraphics, deltaTracker: DeltaTracker) {
         val minecraft = minecraftClient
         if (minecraft.options.hideGui || minecraft.player == null) return
