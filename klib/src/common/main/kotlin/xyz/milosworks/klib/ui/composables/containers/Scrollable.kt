@@ -1,6 +1,7 @@
 package xyz.milosworks.klib.ui.composables.containers
 
 import androidx.compose.runtime.*
+import net.minecraft.Util
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.util.Mth
 import org.lwjgl.glfw.GLFW
@@ -62,7 +63,7 @@ class ScrollableState {
     var lastInteractTime by mutableStateOf(0L)
 
     /** Shows the scrollbar for another second. */
-    fun onInteraction() { lastInteractTime = System.currentTimeMillis() }
+    fun onInteraction() { lastInteractTime = Util.getMillis() }
 
     /**
      * Scrolls [delta] pixels, without going past the ends.
@@ -174,7 +175,7 @@ fun Scrollable(
                     state.currentScrollPosition = if (abs(state.scrollOffset - next) <= SCROLL_SNAP_EPSILON) state.scrollOffset else next
 
                     if (state.maxScroll > 0) {
-                        val timeSinceInteract = System.currentTimeMillis() - state.lastInteractTime
+                        val timeSinceInteract = Util.getMillis() - state.lastInteractTime
                         if (!(timeSinceInteract > SCROLLBAR_FADE_DURATION_MS && !state.isDraggingScrollbar)) {
                             val fadeAlpha = if (state.isDraggingScrollbar) 1f else 1f - (timeSinceInteract.toFloat() / SCROLLBAR_FADE_DURATION_MS)
                             val alpha = Mth.clamp((fadeAlpha * scrollbarColor.alpha).toInt(), 0, 255)
