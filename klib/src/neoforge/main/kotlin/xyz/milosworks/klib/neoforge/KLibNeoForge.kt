@@ -7,6 +7,8 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent
 import net.neoforged.fml.loading.FMLEnvironment
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent
+import net.neoforged.neoforge.common.NeoForge
 import xyz.milosworks.klib.KLib
 
 @Mod(KLib.ID)
@@ -23,6 +25,7 @@ object KLibNeoForge {
         }
         if (FMLEnvironment.dist.isClient) {
             MOD_BUS.addListener<RegisterGuiLayersEvent>(::registerHudLayers)
+            NeoForge.EVENT_BUS.addListener<RenderGuiLayerEvent.Pre>(::hideVanillaHud)
         }
     }
 }

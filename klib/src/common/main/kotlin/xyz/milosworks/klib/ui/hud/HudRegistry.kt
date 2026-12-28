@@ -31,6 +31,7 @@ internal class HudEntry(
  * ```
  *
  * @see rememberTickState
+ * @see HideVanillaHud
  */
 object HudRegistry {
     // NeoForge runs client setup in several threads
