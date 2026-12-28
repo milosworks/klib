@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
+import net.minecraft.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.screens.Screen
@@ -75,7 +76,7 @@ class TextFieldState {
         if (isFocused != focused) {
             isFocused = focused
             if (focused) {
-                lastBlink = System.currentTimeMillis()
+                lastBlink = Util.getMillis()
                 showCursor = true
             } else {
                 showCursor = false
@@ -136,7 +137,7 @@ fun BasicTextField(
     LaunchedEffect(state.isFocused) {
         if (state.isFocused) {
             while (true) {
-                val t = System.currentTimeMillis()
+                val t = Util.getMillis()
                 if (t - state.lastBlink > CURSOR_BLINK_INTERVAL_MS) {
                     state.showCursor = !state.showCursor
                     state.lastBlink = t
@@ -181,7 +182,7 @@ fun BasicTextField(
         state.edits++
         scrollToCursor(v)
         state.showCursor = true
-        state.lastBlink = System.currentTimeMillis()
+        state.lastBlink = Util.getMillis()
     }
 
     Layout(

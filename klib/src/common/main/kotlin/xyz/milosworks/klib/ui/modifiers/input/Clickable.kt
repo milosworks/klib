@@ -1,6 +1,7 @@
 package xyz.milosworks.klib.ui.modifiers.input
 
 import androidx.compose.runtime.Stable
+import net.minecraft.Util
 import xyz.milosworks.klib.ui.interaction.MutableInteractionSource
 import xyz.milosworks.klib.ui.interaction.OngoingInteraction
 import xyz.milosworks.klib.ui.interaction.PressInteraction
@@ -92,10 +93,10 @@ fun Modifier.combinedClickable(
     .onPointerEvent<LayoutNode>(PointerEventType.Release) { node, event ->
         if (!enabled) return@onPointerEvent
         val state = node.interactionState()
-        val heldFor = System.currentTimeMillis() - state.pressTime
+        val heldFor = Util.getMillis() - state.pressTime
         if (!node.endPress(event)) return@onPointerEvent
 
-        val now = System.currentTimeMillis()
+        val now = Util.getMillis()
         val doubled = now - state.lastClickTime < DOUBLE_CLICK_THRESHOLD
         state.lastClickTime = now
 
@@ -117,7 +118,7 @@ private fun LayoutNode.beginPress(interactionSource: MutableInteractionSource?, 
     val press = PressInteraction.Press(IntCoordinates(event.mouseX.toInt(), event.mouseY.toInt()))
     state.cancelPress()
     state.press = OngoingInteraction(press, interactionSource)
-    state.pressTime = System.currentTimeMillis()
+    state.pressTime = Util.getMillis()
 }
 
 /** Ends the press that started on this node, and returns whether it was a click. */

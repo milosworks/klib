@@ -9,8 +9,8 @@ import dev.architectury.utils.GameInstance
 import kotlinx.serialization.*
 import net.minecraft.core.RegistryAccess
 import net.minecraft.network.protocol.Packet
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.network.protocol.game.ClientGamePacketListener
 import net.minecraft.network.protocol.game.ClientboundBundlePacket
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerChunkCache
@@ -211,7 +211,7 @@ open class NetworkChannel(private val id: ResourceLocation) {
         val payloads = createPayloads(packets)
         level.server.playerList.broadcast(
             exclude, x, y, z, radius, level.dimension(),
-            makeClientboundPacket(*payloads.toTypedArray()),
+            makeClientboundPacket(payloads, level.registryAccess()),
         )
     }
 
@@ -226,8 +226,8 @@ open class NetworkChannel(private val id: ResourceLocation) {
         val payloads = createPayloads(packets)
         val chunk = entity.level().chunkSource as? ServerChunkCache
             ?: throw IllegalStateException("Cannot send clientbound payloads on the client")
-        if (self) chunk.broadcastAndSend(entity, makeClientboundPacket(*payloads.toTypedArray()))
-        else chunk.broadcast(entity, makeClientboundPacket(*payloads.toTypedArray()))
+        val packet = makeClientboundPacket(payloads, entity.registryAccess())
+        if (self) chunk.broadcastAndSend(entity, packet) else chunk.broadcast(entity, packet)
     }
 
     /** Sends [packets] from the server to the players that have the chunk at [pos] loaded. */
@@ -277,9 +277,12 @@ open class NetworkChannel(private val id: ResourceLocation) {
         return msg to handler
     }
 
-    private fun makeClientboundPacket(vararg payloads: CustomPacketPayload): Packet<*> {
-        return if (payloads.size == 1) ClientboundCustomPayloadPacket(payloads.first())
-        else ClientboundBundlePacket(payloads.map { ClientboundCustomPayloadPacket(it) })
+    // Architectury registers the payload inside a type of its own, so only it can make the packet
+    @Suppress("UNCHECKED_CAST")
+    private fun makeClientboundPacket(payloads: List<Payload>, registryAccess: RegistryAccess): Packet<*> {
+        val packets = payloads.map { NetworkManager.toPacket(NetworkManager.s2c(), it, registryAccess) }
+        return packets.singleOrNull()
+            ?: ClientboundBundlePacket(packets as List<Packet<in ClientGamePacketListener>>)
     }
 
     /** Registers the channel in Minecraft. Call it once on mod init, after registering its packets. */

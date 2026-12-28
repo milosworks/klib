@@ -47,6 +47,30 @@ fun Texture(
     modifier: Modifier = Modifier,
     tint: KColor = KColor.WHITE,
 ) {
+    TintedTexture(loc, modifier, tint) { x, y, width, height ->
+        blit(loc, x, y, width, height, uOffset, vOffset, u, v, textureWidth, textureHeight)
+    }
+}
+
+/**
+ * Draws a sprite of the GUI atlas over the whole composable, the way its `.mcmeta` says. It has no size of its
+ * own, so give it one with `Modifier.size`.
+ *
+ * @param sprite Without the folder or the extension. `mymod:book` is `textures/gui/sprites/book.png`.
+ * @param tint Color multiplied over the sprite. White leaves it as it is.
+ */
+@Composable
+fun Texture(sprite: ResourceLocation, modifier: Modifier = Modifier, tint: KColor = KColor.WHITE) {
+    TintedTexture(sprite, modifier, tint) { x, y, width, height -> blitSprite(sprite, x, y, width, height) }
+}
+
+@Composable
+private fun TintedTexture(
+    loc: ResourceLocation,
+    modifier: Modifier,
+    tint: KColor,
+    draw: GuiGraphics.(x: Int, y: Int, width: Int, height: Int) -> Unit,
+) {
     Layout(
         name = "Texture",
         measurePolicy = { _, _, constraints ->
@@ -59,7 +83,7 @@ fun Texture(
             ) = guiGraphics {
                 depthTested {
                     setColor(tint.red / 255f, tint.green / 255f, tint.blue / 255f, tint.alpha / 255f)
-                    blit(loc, x, y, node.width, node.height, uOffset, vOffset, u, v, textureWidth, textureHeight)
+                    draw(x, y, node.width, node.height)
                     setColor(1f, 1f, 1f, 1f)
                 }
             }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
+import net.minecraft.Util
 import xyz.milosworks.klib.ui.layer.LayerStackManager
 import xyz.milosworks.klib.ui.layout.primitive.IntSize
 import kotlin.coroutines.CoroutineContext
@@ -84,7 +85,7 @@ internal class ComposeScene(private val asynchronous: Boolean) {
             recordChanges()
             if (hasFrameWaiters) {
                 hasFrameWaiters = false
-                clock.sendFrame(System.nanoTime())
+                clock.sendFrame(Util.getNanos())
             }
         }
     }
@@ -109,7 +110,8 @@ internal class ComposeScene(private val asynchronous: Boolean) {
         recordChanges()
         if (hasFrameWaiters) {
             hasFrameWaiters = false
-            recomposeJob = scope.launch { clock.sendFrame(System.nanoTime()) }
+            val now = Util.getNanos()
+            recomposeJob = scope.launch { clock.sendFrame(now) }
         }
     }
 
