@@ -1,0 +1,479 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "xyz.milosworks",
+    "module": "klib",
+    "version": "0.1.0-alpha.2",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "earth.terrarium.cloche.data": false,
+        "earth.terrarium.cloche.minecraftVersion": "1.21.1",
+        "earth.terrarium.cloche.modLoader": "common",
+        "earth.terrarium.cloche.side": "Common",
+        "earth.terrarium.cloche.version": "0.19.13",
+        "io.github.mcgradleconventions.distribution": "common",
+        "io.github.mcgradleconventions.loader": "common",
+        "io.github.mcgradleconventions.version": "1.21.1",
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 21,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "klib-0.1.0-alpha.2.jar",
+          "url": "klib-0.1.0-alpha.2.jar",
+          "size": 1503576,
+          "sha512": "4736979cc66765d6a25c3c3c697aa18c8b70b214881e4a6d6bca2f5c99fc3ffbae6706343e571f9dcbc41809f89631c72088d6f13217381a4714f0a3793aece5",
+          "sha256": "52c558f5cd0b97244430a7d56a14d086d1b6020fefd8849110be3c2929be6757",
+          "sha1": "8bca06b7636c4b903564ac0634e8d1b8e8af5994",
+          "md5": "fd38b19d4d42d37e25d3887f6c874e6d"
+        }
+      ],
+      "capabilities": [
+        {
+          "group": "xyz.milosworks",
+          "name": "klib",
+          "version": "0.1.0-alpha.2"
+        },
+        {
+          "group": "xyz.milosworks",
+          "name": "klib-common",
+          "version": "0.1.0-alpha.2"
+        }
+      ]
+    },
+    {
+      "name": "neoforgeApiElements",
+      "attributes": {
+        "earth.terrarium.cloche.data": false,
+        "earth.terrarium.cloche.minecraftVersion": "1.21.1",
+        "earth.terrarium.cloche.modLoader": "neoforge",
+        "earth.terrarium.cloche.side": "Client",
+        "earth.terrarium.cloche.version": "0.19.13",
+        "io.github.mcgradleconventions.distribution": "client",
+        "io.github.mcgradleconventions.loader": "neoforge",
+        "io.github.mcgradleconventions.version": "1.21.1",
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 21,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "net.neoforged",
+          "module": "neoforge",
+          "version": {
+            "strictly": "21.1.213",
+            "requires": "21.1.213"
+          },
+          "requestedCapabilities": [
+            {
+              "group": "net.neoforged",
+              "name": "neoforge-dependencies"
+            }
+          ]
+        },
+        {
+          "group": "net.benwoodworth.knbt",
+          "module": "knbt-jvm",
+          "version": {
+            "requires": "0.11.8"
+          }
+        },
+        {
+          "group": "net.peanuuutz.tomlkt",
+          "module": "tomlkt-jvm",
+          "version": {
+            "requires": "0.5.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.7.3"
+          }
+        },
+        {
+          "group": "earth.terrarium.common_storage_lib",
+          "module": "common-storage-lib-neoforge-1.21.1",
+          "version": {
+            "requires": "0.0.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "klib-0.1.0-alpha.2-neoforge.jar",
+          "url": "klib-0.1.0-alpha.2-neoforge.jar",
+          "size": 4338125,
+          "sha512": "22d9708004889983bed89526ef9224c1b56661e400fe7f732dfabe33a58995c5bdbbe1fcd2636c0d5c3b86c2470b93655d4bfb65ec680c1541eb705eae042fc7",
+          "sha256": "60b3ec0c9c40da7b90faa25e4c9476a0baba6f95bce7ca4834261a9e19fcaae0",
+          "sha1": "c96aedb866bbc6a9ebcae8b01a1622ab1aaa9220",
+          "md5": "43cd929559b388825efc16017d3ad50e"
+        }
+      ],
+      "capabilities": [
+        {
+          "group": "xyz.milosworks",
+          "name": "klib",
+          "version": "0.1.0-alpha.2"
+        },
+        {
+          "group": "xyz.milosworks",
+          "name": "klib-neoforge",
+          "version": "0.1.0-alpha.2"
+        }
+      ]
+    },
+    {
+      "name": "neoforgeRuntimeElements",
+      "attributes": {
+        "earth.terrarium.cloche.data": false,
+        "earth.terrarium.cloche.minecraftVersion": "1.21.1",
+        "earth.terrarium.cloche.modLoader": "neoforge",
+        "earth.terrarium.cloche.side": "Client",
+        "earth.terrarium.cloche.version": "0.19.13",
+        "io.github.mcgradleconventions.distribution": "client",
+        "io.github.mcgradleconventions.loader": "neoforge",
+        "io.github.mcgradleconventions.version": "1.21.1",
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 21,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "net.neoforged",
+          "module": "neoforge",
+          "version": {
+            "strictly": "21.1.213",
+            "requires": "21.1.213"
+          },
+          "requestedCapabilities": [
+            {
+              "group": "net.neoforged",
+              "name": "neoforge-dependencies"
+            }
+          ]
+        },
+        {
+          "group": "net.benwoodworth.knbt",
+          "module": "knbt-jvm",
+          "version": {
+            "requires": "0.11.8"
+          }
+        },
+        {
+          "group": "net.peanuuutz.tomlkt",
+          "module": "tomlkt-jvm",
+          "version": {
+            "requires": "0.5.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.7.3"
+          }
+        },
+        {
+          "group": "earth.terrarium.common_storage_lib",
+          "module": "common-storage-lib-neoforge-1.21.1",
+          "version": {
+            "requires": "0.0.10"
+          }
+        },
+        {
+          "group": "dev.nyon",
+          "module": "KotlinLangForge",
+          "version": {
+            "requires": "2.11.1-k2.2.21-3.0+neoforge"
+          }
+        },
+        {
+          "group": "dev.architectury",
+          "module": "architectury-neoforge",
+          "version": {
+            "requires": "13.0.11"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-reflect"
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-reflect",
+          "version": {
+            "requires": "2.2.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "klib-0.1.0-alpha.2-neoforge.jar",
+          "url": "klib-0.1.0-alpha.2-neoforge.jar",
+          "size": 4338125,
+          "sha512": "22d9708004889983bed89526ef9224c1b56661e400fe7f732dfabe33a58995c5bdbbe1fcd2636c0d5c3b86c2470b93655d4bfb65ec680c1541eb705eae042fc7",
+          "sha256": "60b3ec0c9c40da7b90faa25e4c9476a0baba6f95bce7ca4834261a9e19fcaae0",
+          "sha1": "c96aedb866bbc6a9ebcae8b01a1622ab1aaa9220",
+          "md5": "43cd929559b388825efc16017d3ad50e"
+        }
+      ],
+      "capabilities": [
+        {
+          "group": "xyz.milosworks",
+          "name": "klib",
+          "version": "0.1.0-alpha.2"
+        },
+        {
+          "group": "xyz.milosworks",
+          "name": "klib-neoforge",
+          "version": "0.1.0-alpha.2"
+        }
+      ]
+    },
+    {
+      "name": "fabricApiElements",
+      "attributes": {
+        "earth.terrarium.cloche.data": false,
+        "earth.terrarium.cloche.minecraftVersion": "1.21.1",
+        "earth.terrarium.cloche.modLoader": "fabric",
+        "earth.terrarium.cloche.side": "Client",
+        "earth.terrarium.cloche.version": "0.19.13",
+        "io.github.mcgradleconventions.distribution": "client",
+        "io.github.mcgradleconventions.loader": "fabric",
+        "io.github.mcgradleconventions.version": "1.21.1",
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 21,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "net.fabricmc",
+          "module": "fabric-loader",
+          "version": {
+            "requires": "0.19.3"
+          }
+        },
+        {
+          "group": "net.benwoodworth.knbt",
+          "module": "knbt-jvm",
+          "version": {
+            "requires": "0.11.8"
+          }
+        },
+        {
+          "group": "net.peanuuutz.tomlkt",
+          "module": "tomlkt-jvm",
+          "version": {
+            "requires": "0.5.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.7.3"
+          }
+        },
+        {
+          "group": "net.fabricmc.fabric-api",
+          "module": "fabric-api",
+          "version": {
+            "requires": "0.116.15+1.21.1"
+          }
+        },
+        {
+          "group": "earth.terrarium.common_storage_lib",
+          "module": "common-storage-lib-fabric-1.21.1",
+          "version": {
+            "requires": "0.0.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "klib-0.1.0-alpha.2-fabric.jar",
+          "url": "klib-0.1.0-alpha.2-fabric.jar",
+          "size": 4395910,
+          "sha512": "8e74e1b2fba78202fe3dee7e87ea16f122c169b578573ddc0bdc3fecb6d08fb33e03715f558994b788608cd04069c808e18a13b463f4325b491559b693f21723",
+          "sha256": "a77b236360323cdbf4b9543e5fa80bb3769de43999de8e0e2f3c17f9eef7dcf3",
+          "sha1": "e77486745e6c6af7281ffde3ced019709d950bdb",
+          "md5": "526e4932e514a54e525174105639d81f"
+        }
+      ],
+      "capabilities": [
+        {
+          "group": "xyz.milosworks",
+          "name": "klib",
+          "version": "0.1.0-alpha.2"
+        },
+        {
+          "group": "xyz.milosworks",
+          "name": "klib-fabric",
+          "version": "0.1.0-alpha.2"
+        }
+      ]
+    },
+    {
+      "name": "fabricRuntimeElements",
+      "attributes": {
+        "earth.terrarium.cloche.data": false,
+        "earth.terrarium.cloche.minecraftVersion": "1.21.1",
+        "earth.terrarium.cloche.modLoader": "fabric",
+        "earth.terrarium.cloche.side": "Client",
+        "earth.terrarium.cloche.version": "0.19.13",
+        "io.github.mcgradleconventions.distribution": "client",
+        "io.github.mcgradleconventions.loader": "fabric",
+        "io.github.mcgradleconventions.version": "1.21.1",
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 21,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "net.fabricmc",
+          "module": "fabric-loader",
+          "version": {
+            "requires": "0.19.3"
+          }
+        },
+        {
+          "group": "net.benwoodworth.knbt",
+          "module": "knbt-jvm",
+          "version": {
+            "requires": "0.11.8"
+          }
+        },
+        {
+          "group": "net.peanuuutz.tomlkt",
+          "module": "tomlkt-jvm",
+          "version": {
+            "requires": "0.5.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.7.3"
+          }
+        },
+        {
+          "group": "net.fabricmc.fabric-api",
+          "module": "fabric-api",
+          "version": {
+            "requires": "0.116.15+1.21.1"
+          }
+        },
+        {
+          "group": "earth.terrarium.common_storage_lib",
+          "module": "common-storage-lib-fabric-1.21.1",
+          "version": {
+            "requires": "0.0.10"
+          }
+        },
+        {
+          "group": "net.fabricmc",
+          "module": "fabric-language-kotlin",
+          "version": {
+            "requires": "1.13.7+kotlin.2.2.21"
+          }
+        },
+        {
+          "group": "dev.architectury",
+          "module": "architectury-fabric",
+          "version": {
+            "requires": "13.0.11"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "klib-0.1.0-alpha.2-fabric.jar",
+          "url": "klib-0.1.0-alpha.2-fabric.jar",
+          "size": 4395910,
+          "sha512": "8e74e1b2fba78202fe3dee7e87ea16f122c169b578573ddc0bdc3fecb6d08fb33e03715f558994b788608cd04069c808e18a13b463f4325b491559b693f21723",
+          "sha256": "a77b236360323cdbf4b9543e5fa80bb3769de43999de8e0e2f3c17f9eef7dcf3",
+          "sha1": "e77486745e6c6af7281ffde3ced019709d950bdb",
+          "md5": "526e4932e514a54e525174105639d81f"
+        }
+      ],
+      "capabilities": [
+        {
+          "group": "xyz.milosworks",
+          "name": "klib",
+          "version": "0.1.0-alpha.2"
+        },
+        {
+          "group": "xyz.milosworks",
+          "name": "klib-fabric",
+          "version": "0.1.0-alpha.2"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "klib-0.1.0-alpha.2-sources.jar",
+          "url": "klib-0.1.0-alpha.2-sources.jar",
+          "size": 289091,
+          "sha512": "d835fe6f3ca714587cb654a7459952ebc4501eaa0bdb3d00d1609102a4b27cb469080584320ceba424aea6d5905cc51c3e54a58816d0f7f3ed4e685a05a18df4",
+          "sha256": "a54f4b683181bfe19833278e5db8b687f7a7f7db133b41fec3f221864d78a362",
+          "sha1": "53dfcb26fa665338c516874415cf4e3850b1134c",
+          "md5": "2b1b0c821aae5a0607872cf8bc91b865"
+        }
+      ]
+    }
+  ]
+}
