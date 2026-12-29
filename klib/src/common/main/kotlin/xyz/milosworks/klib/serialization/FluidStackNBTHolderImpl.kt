@@ -19,7 +19,6 @@ import kotlin.properties.PropertyDelegateProvider
 import kotlin.properties.ReadOnlyProperty
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
-import kotlin.reflect.full.hasAnnotation
 
 /** An [NBTHolder] that saves its fields in the [CustomData] of [stack]. */
 class FluidStackNBTHolderImpl(private val stack: FluidStack) : NBTHolder {

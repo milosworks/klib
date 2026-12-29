@@ -3,16 +3,11 @@ package xyz.milosworks.klib.ui.blockentity
 import kotlinx.serialization.KSerializer
 import earth.terrarium.common_storage_lib.storage.base.UpdateManager
 import xyz.milosworks.klib.serialization.NBTHolder
-import xyz.milosworks.klib.serialization.Sync
 import xyz.milosworks.klib.serialization.SyncedField
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.block.entity.BlockEntity
 import kotlin.reflect.KClass
-import kotlin.reflect.KProperty1
-import kotlin.reflect.full.hasAnnotation
-import kotlin.reflect.full.memberProperties
 import kotlin.reflect.full.safeCast
-import kotlin.reflect.jvm.isAccessible
 
 /**
  * Remembers which properties of a block entity changed, to send only those to the players. The properties
@@ -50,15 +45,18 @@ class BlockEntityStateContainer(
         readProperties()
     }
 
-    @Suppress("UNCHECKED_CAST")
     internal fun readProperties() {
-        blockEntity::class.memberProperties.filter { it.hasAnnotation<Sync>() }.forEach { property ->
-            property.isAccessible = true
-            val field = (property as KProperty1<BlockEntity, *>).getDelegate(blockEntity) as? SyncedField ?: return@forEach
+        generateSequence<Class<*>>(blockEntity.javaClass) { it.superclass }
+            .flatMap { it.declaredFields.asSequence() }
+            .filter { it.name.endsWith("\$delegate") }
+            .forEach { delegate ->
+                delegate.isAccessible = true
+                val field = delegate.get(blockEntity) as? SyncedField ?: return@forEach
+                if (!field.synced) return@forEach
 
-            setPropertySerializer(field.syncKey, field.syncSerializer)
-            markDirty(field.syncKey, property.get(blockEntity))
-        }
+                setPropertySerializer(field.syncKey, field.syncSerializer)
+                markDirty(field.syncKey, field.syncValue(blockEntity))
+            }
     }
 
     internal fun markDirty(propertyName: String, value: Any?) {

@@ -16,7 +16,6 @@ import kotlin.properties.PropertyDelegateProvider
 import kotlin.properties.ReadOnlyProperty
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
-import kotlin.reflect.full.hasAnnotation
 
 /**
  * The [NBTHolder] that [NBTHolder.create] returns. A
@@ -38,8 +37,11 @@ class NBTHolderImpl : NBTHolder {
         val key = declare(owner, property, serializer, default)
 
         object : ReadWriteProperty<Any?, T>, SyncedField {
+            override val synced = key in sync
             override val syncKey = key
             override val syncSerializer = serializer
+
+            override fun syncValue(owner: Any?) = read(key, serializer, default)
 
             override fun getValue(thisRef: Any?, property: KProperty<*>): T = read(key, serializer, default)
 
@@ -54,7 +56,7 @@ class NBTHolderImpl : NBTHolder {
         val listSerializer = ListSerializer(serializer)
         val key = declare(owner, property, listSerializer, default)
 
-        SyncedReadOnlyProperty(key, listSerializer) { thisRef ->
+        SyncedReadOnlyProperty(key in sync, key, listSerializer) { thisRef ->
             ObservableList(read(key, listSerializer, default).toMutableList()) {
                 write(thisRef, key, listSerializer, it.toList())
             }
@@ -68,7 +70,7 @@ class NBTHolderImpl : NBTHolder {
         val mapSerializer = MapSerializer(String.serializer(), serializer)
         val key = declare(owner, property, mapSerializer, default)
 
-        SyncedReadOnlyProperty(key, mapSerializer) { thisRef ->
+        SyncedReadOnlyProperty(key in sync, key, mapSerializer) { thisRef ->
             ObservableMap(read(key, mapSerializer, default).toMutableMap()) {
                 write(thisRef, key, mapSerializer, it.toMap())
             }
@@ -78,7 +80,7 @@ class NBTHolderImpl : NBTHolder {
     private fun <T> declare(owner: Any?, property: KProperty<*>, serializer: KSerializer<T>, default: () -> T): String {
         val key = property.name.toSnakeCase()
 
-        if (property.hasAnnotation<Sync>()) sync += key
+        if (property.isSynced(owner)) sync += key
         if (key !in data) write(owner, key, serializer, default())
 
         return key
@@ -117,11 +119,11 @@ class NBTHolderImpl : NBTHolder {
         create: (onUpdate: () -> Unit) -> S
     ): PropertyDelegateProvider<Any?, ReadOnlyProperty<Any?, S>> = PropertyDelegateProvider { owner, property ->
         val key = property.name.toSnakeCase()
-        if (property.hasAnnotation<Sync>()) sync += key
+        if (property.isSynced(owner)) sync += key
 
         val storage = create { onChanged(owner, key, storages[key]) }
         storages[key] = storage
-        SyncedReadOnlyProperty(key, serializer) { storage }
+        SyncedReadOnlyProperty(key in sync, key, serializer) { storage }
     }
 
     override fun itemField(size: Int): PropertyDelegateProvider<Any?, ReadOnlyProperty<Any?, KItemStorage>> =
@@ -193,9 +195,12 @@ class NBTHolderImpl : NBTHolder {
 }
 
 private class SyncedReadOnlyProperty<T>(
+    override val synced: Boolean,
     override val syncKey: String,
     override val syncSerializer: KSerializer<*>,
     private val read: (thisRef: Any?) -> T
 ) : ReadOnlyProperty<Any?, T>, SyncedField {
     override fun getValue(thisRef: Any?, property: KProperty<*>): T = read(thisRef)
+
+    override fun syncValue(owner: Any?): Any? = read(owner)
 }
