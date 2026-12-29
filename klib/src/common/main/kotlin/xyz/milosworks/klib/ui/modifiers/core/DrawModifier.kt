@@ -1,6 +1,6 @@
 package xyz.milosworks.klib.ui.modifiers.core
 
-import net.minecraft.client.gui.GuiGraphics
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 
 /**
  * A modifier that draws something before or after the content of the composable.
@@ -26,12 +26,12 @@ interface DrawModifier {
 }
 
 /**
- * Where to draw, and the [GuiGraphics] to do it with. A [DrawModifier] and a
+ * Where to draw, and the [GuiGraphicsExtractor] to do it with. A [DrawModifier] and a
  * [Painter][xyz.milosworks.klib.ui.theme.Painter] use it.
  */
 interface DrawScope {
-    /** The current [GuiGraphics] context. */
-    val guiGraphics: GuiGraphics
+    /** The current [GuiGraphicsExtractor] context. */
+    val guiGraphics: GuiGraphicsExtractor
 
     /** The width of the node being drawn, in pixels. */
     val width: Int

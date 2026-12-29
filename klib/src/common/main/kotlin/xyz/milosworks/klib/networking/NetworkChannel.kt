@@ -12,7 +12,6 @@ import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.network.protocol.game.ClientGamePacketListener
 import net.minecraft.network.protocol.game.ClientboundBundlePacket
-import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerChunkCache
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -20,8 +19,9 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.ChunkPos
 import xyz.milosworks.klib.serialization.SerializationManager
-import xyz.milosworks.klib.serialization.serializers.SResourceLocation
+import xyz.milosworks.klib.serialization.serializers.SIdentifier
 import xyz.milosworks.klib.serialization.streamCodec
+import xyz.milosworks.klib.util.*
 import kotlin.reflect.KClass
 
 /** What to do with a packet when it arrives. It runs on the main thread, so it can use the world. */
@@ -34,11 +34,11 @@ typealias PacketHandler<T> = (T, IPacketContext) -> Unit
  */
 @Serializable
 internal data class Payload(
-    val id: SResourceLocation,
+    val id: SIdentifier,
     val index: Int,
     val data: ByteArray,
 ) : CustomPacketPayload {
-    override fun type(): CustomPacketPayload.Type<out CustomPacketPayload?> =
+    override fun type(): CustomPacketPayload.Type<out CustomPacketPayload> =
         CustomPacketPayload.Type(id)
 
     override fun equals(other: Any?): Boolean {
@@ -86,7 +86,7 @@ internal val PayloadCodec = Payload.serializer().streamCodec
  */
 @Suppress("unused")
 @OptIn(ExperimentalSerializationApi::class)
-open class NetworkChannel(private val id: ResourceLocation) {
+open class NetworkChannel(private val id: Identifier) {
     private val clientPacketId = CustomPacketPayload.Type<Payload>(id.withSuffix("_client"))
     private val serverPacketId = CustomPacketPayload.Type<Payload>(id.withSuffix("_server"))
 
@@ -227,7 +227,7 @@ open class NetworkChannel(private val id: ResourceLocation) {
         val chunk = entity.level().chunkSource as? ServerChunkCache
             ?: throw IllegalStateException("Cannot send clientbound payloads on the client")
         val packet = makeClientboundPacket(payloads, entity.registryAccess())
-        if (self) chunk.broadcastAndSend(entity, packet) else chunk.broadcast(entity, packet)
+        if (self) chunk.sendToTrackingPlayersAndSelf(entity, packet) else chunk.sendToTrackingPlayers(entity, packet)
     }
 
     /** Sends [packets] from the server to the players that have the chunk at [pos] loaded. */
@@ -250,7 +250,7 @@ open class NetworkChannel(private val id: ResourceLocation) {
     private fun <T : Any> createPayload(
         packet: T,
         classes: List<KClass<*>>,
-        payloadId: ResourceLocation,
+        payloadId: Identifier,
         missingMessage: String,
     ): Payload {
         val klass = classes.find { it == packet::class } as? KClass<T>
@@ -279,10 +279,11 @@ open class NetworkChannel(private val id: ResourceLocation) {
 
     // Architectury registers the payload inside a type of its own, so only it can make the packet
     @Suppress("UNCHECKED_CAST")
-    private fun makeClientboundPacket(payloads: List<Payload>, registryAccess: RegistryAccess): Packet<*> {
-        val packets = payloads.map { NetworkManager.toPacket(NetworkManager.s2c(), it, registryAccess) }
-        return packets.singleOrNull()
-            ?: ClientboundBundlePacket(packets as List<Packet<in ClientGamePacketListener>>)
+    private fun makeClientboundPacket(payloads: List<Payload>, registryAccess: RegistryAccess): Packet<in ClientGamePacketListener> {
+        val packets = payloads.map {
+            NetworkManager.toPacket(NetworkManager.s2c(), it, registryAccess) as Packet<in ClientGamePacketListener>
+        }
+        return packets.singleOrNull() ?: ClientboundBundlePacket(packets)
     }
 
     /** Registers the channel in Minecraft. Call it once on mod init, after registering its packets. */

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import net.minecraft.network.chat.Component
+import xyz.milosworks.klib.KLib
 import xyz.milosworks.klib.ui.base.ComposeScreen
 import xyz.milosworks.klib.ui.composables.basic.HorizontalDivider
 import xyz.milosworks.klib.ui.composables.basic.Text
@@ -26,7 +27,6 @@ import xyz.milosworks.klib.ui.theme.LocalTheme
 import xyz.milosworks.klib.ui.theme.Theme
 import xyz.milosworks.klib.ui.theme.ThemeData
 import xyz.milosworks.klib.ui.util.KColor
-import xyz.milosworks.klib.KLib
 import xyz.milosworks.ktest.KTest
 
 /**

@@ -1,11 +1,11 @@
 package xyz.milosworks.klib.ui.hud
 
 import androidx.compose.runtime.Composable
-import net.minecraft.resources.ResourceLocation
+import xyz.milosworks.klib.util.Identifier
 import java.util.concurrent.CopyOnWriteArrayList
 
 internal class HudEntry(
-    val id: ResourceLocation,
+    val id: Identifier,
     val placement: HudPlacement,
     val content: @Composable () -> Unit,
 )
@@ -46,7 +46,7 @@ object HudRegistry {
      */
     @Synchronized
     fun register(
-        id: ResourceLocation,
+        id: Identifier,
         placement: HudPlacement = HudPlacement.Default,
         content: @Composable () -> Unit,
     ) {

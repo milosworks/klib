@@ -1,6 +1,6 @@
 package xyz.milosworks.klib.ui.theme
 
-import net.minecraft.resources.ResourceLocation
+import xyz.milosworks.klib.util.Identifier
 
 /**
  * A theme for a composable that is drawn with code. [paint] can run several times per frame, so create the
@@ -52,7 +52,7 @@ class DrawableComposableTheme(
  * ```
  */
 object DrawableThemeRegistry {
-    private val entries = mutableMapOf<ResourceLocation, DrawableComposableTheme>()
+    private val entries = mutableMapOf<Identifier, DrawableComposableTheme>()
 
     /** Registers [theme] for one mode, for example [ThemeVariants.DARK]. */
     fun register(namespace: String, type: String, mode: String, composable: String, theme: DrawableComposableTheme) {
@@ -64,5 +64,5 @@ object DrawableThemeRegistry {
         entries[composableThemeLocation(namespace, type, composable)] = theme
     }
 
-    internal fun get(location: ResourceLocation): DrawableComposableTheme? = entries[location]
+    internal fun get(location: Identifier): DrawableComposableTheme? = entries[location]
 }

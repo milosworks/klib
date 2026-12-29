@@ -6,16 +6,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import net.minecraft.server.packs.resources.PreparableReloadListener
+import net.minecraft.server.packs.resources.ResourceManager
+import net.minecraft.util.profiling.ProfilerFiller
 import xyz.milosworks.klib.KLib
 import xyz.milosworks.klib.resourcepacks.SerializationReloadListener
 import xyz.milosworks.klib.serialization.SerializationManager
 import xyz.milosworks.klib.ui.util.KColor
+import xyz.milosworks.klib.util.Identifier
 import xyz.milosworks.klib.util.div
 import xyz.milosworks.klib.util.get
-import net.minecraft.resources.ResourceLocation
-import net.minecraft.server.packs.resources.PreparableReloadListener
-import net.minecraft.server.packs.resources.ResourceManager
-import net.minecraft.util.profiling.ProfilerFiller
 
 /** The modes klib has, for [Theme]. [DEFAULT] is also the variant of a widget that is not given one. */
 object ThemeVariants {
@@ -61,7 +61,7 @@ class ThemeManifestResourceListener :
     PreparableReloadListener {
 
     companion object {
-        internal val MANIFESTS = mutableMapOf<ResourceLocation, ThemeManifest>()
+        internal val MANIFESTS = mutableMapOf<Identifier, ThemeManifest>()
 
         /**
          * Returns the mode that is used when [requestedMode] is asked for, according to the [ThemeManifest] of the
@@ -77,7 +77,7 @@ class ThemeManifestResourceListener :
 
     /** Replaces the manifests with the ones that were just loaded. */
     override fun apply(
-        prepared: Map<ResourceLocation, ThemeManifest>,
+        prepared: Map<Identifier, ThemeManifest>,
         resourceManager: ResourceManager,
         profiler: ProfilerFiller,
     ) {
@@ -151,7 +151,7 @@ inline fun composableThemeLocation(
     namespace: String,
     type: String,
     composable: String,
-): ResourceLocation = if (type.isNotEmpty()) namespace[type] / composable else namespace[composable]
+): Identifier = if (type.isNotEmpty()) namespace[type] / composable else namespace[composable]
 
 /** Returns the location of the theme of a widget for a mode, for example `klib:java/dark/button`. */
 @Suppress("NOTHING_TO_INLINE")
@@ -160,7 +160,7 @@ inline fun composableThemeLocation(
     type: String,
     mode: String,
     composable: String,
-): ResourceLocation {
+): Identifier {
     var ret = namespace[composable]
     if (mode.isNotEmpty()) ret = mode / ret
     if (type.isNotEmpty()) ret = type / ret

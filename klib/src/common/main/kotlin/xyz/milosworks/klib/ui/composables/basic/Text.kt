@@ -10,11 +10,10 @@ import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.theme.LocalTheme
 import xyz.milosworks.klib.ui.util.KColor
-import xyz.milosworks.klib.ui.util.extensions.invoke
-import xyz.milosworks.klib.ui.util.extensions.pose
+import xyz.milosworks.klib.ui.util.extensions.*
 import xyz.milosworks.klib.util.minecraftClient
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
@@ -92,21 +91,21 @@ fun Text(
             override fun render(
                 node: UINode,
                 x: Int, y: Int,
-                guiGraphics: GuiGraphics,
+                guiGraphics: GuiGraphicsExtractor,
                 mouseX: Int, mouseY: Int,
                 partialTick: Float,
             ) = guiGraphics {
                 if (fontScale != 1f) {
                     pose {
-                        scale(fontScale, fontScale, fontScale)
-                        translate(x / fontScale, y / fontScale, 0f)
+                        translate(x.toFloat(), y.toFloat())
+                        scale(fontScale, fontScale)
                         layout.lines.forEachIndexed { index, line ->
-                            drawString(font, line, 0, index * font.lineHeight, color.argb, dropShadow)
+                            text(font, line, 0, index * font.lineHeight, color.argb, dropShadow)
                         }
                     }
                 } else {
                     layout.lines.forEachIndexed { index, line ->
-                        drawString(font, line, x, y + index * font.lineHeight, color.argb, dropShadow)
+                        text(font, line, x, y + index * font.lineHeight, color.argb, dropShadow)
                     }
                 }
             }

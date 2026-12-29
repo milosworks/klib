@@ -3,8 +3,6 @@ package xyz.milosworks.klib.ui.composables.input
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import kotlin.time.Duration.Companion.milliseconds
-import net.minecraft.client.gui.GuiGraphics
 import xyz.milosworks.klib.ui.animation.AnimationSpec
 import xyz.milosworks.klib.ui.animation.Easings
 import xyz.milosworks.klib.ui.animation.animateIntAsState
@@ -29,6 +27,8 @@ import xyz.milosworks.klib.ui.theme.LocalTheme
 import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.util.extensions.drawPainter
 import xyz.milosworks.klib.ui.util.extensions.invoke
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Used when the theme does not have a size of its own. */
 private const val SWITCH_MIN_WIDTH = 34
@@ -105,7 +105,7 @@ fun Switch(
                     node: UINode,
                     x: Int,
                     y: Int,
-                    guiGraphics: GuiGraphics,
+                    guiGraphics: GuiGraphicsExtractor,
                     mouseX: Int,
                     mouseY: Int,
                     partialTick: Float,

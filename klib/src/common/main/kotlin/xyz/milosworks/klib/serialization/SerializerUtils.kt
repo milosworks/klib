@@ -21,6 +21,7 @@ import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.resources.RegistryOps
+import xyz.milosworks.klib.util.*
 import kotlin.reflect.KClass
 import com.google.gson.JsonElement as GsonElement
 
@@ -171,7 +172,7 @@ internal fun <T : Any> tryOrThrow(action: () -> T): DataResult<T> {
     return try {
         DataResult.success(action())
     } catch (err: Exception) {
-        DataResult.error(err::message)
+        DataResult.error { err.message ?: err.toString() }
     }
 }
 
@@ -181,7 +182,7 @@ internal fun <T : Any> tryOrThrow(action: () -> T): DataResult<T> {
  * **Note:** It is HIGHLY recommended to just use the extension [Codec.kSerializer] instead of manually using this class.
  */
 @Suppress("UNCHECKED_CAST")
-open class CodecSerializer<T>(private val codec: Codec<T>) : KSerializer<T> {
+open class CodecSerializer<T : Any>(private val codec: Codec<T>) : KSerializer<T> {
     @OptIn(InternalSerializationApi::class, ExperimentalSerializationApi::class)
     override val descriptor: SerialDescriptor = defer {
         buildSerialDescriptor("CodecSerializer", PolymorphicKind.SEALED) {

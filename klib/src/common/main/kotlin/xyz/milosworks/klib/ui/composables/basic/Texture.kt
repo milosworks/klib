@@ -8,10 +8,9 @@ import xyz.milosworks.klib.ui.layout.measure.Renderer
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.DebugModifier
 import xyz.milosworks.klib.ui.util.KColor
-import xyz.milosworks.klib.ui.util.extensions.depthTested
-import xyz.milosworks.klib.ui.util.extensions.invoke
-import net.minecraft.client.gui.GuiGraphics
-import net.minecraft.resources.ResourceLocation
+import xyz.milosworks.klib.ui.util.extensions.*
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
+import xyz.milosworks.klib.util.Identifier
 
 /**
  * Draws part of a texture file, stretched to the size of the composable. It has no size of its own, so give
@@ -37,7 +36,7 @@ import net.minecraft.resources.ResourceLocation
  */
 @Composable
 fun Texture(
-    loc: ResourceLocation,
+    loc: Identifier,
     uOffset: Float,
     vOffset: Float,
     u: Int,
@@ -47,8 +46,8 @@ fun Texture(
     modifier: Modifier = Modifier,
     tint: KColor = KColor.WHITE,
 ) {
-    TintedTexture(loc, modifier, tint) { x, y, width, height ->
-        blit(loc, x, y, width, height, uOffset, vOffset, u, v, textureWidth, textureHeight)
+    TextureLayout(loc, modifier) { x, y, width, height ->
+        drawTexture(loc, x, y, width, height, uOffset, vOffset, u, v, textureWidth, textureHeight, tint)
     }
 }
 
@@ -60,16 +59,17 @@ fun Texture(
  * @param tint Color multiplied over the sprite. White leaves it as it is.
  */
 @Composable
-fun Texture(sprite: ResourceLocation, modifier: Modifier = Modifier, tint: KColor = KColor.WHITE) {
-    TintedTexture(sprite, modifier, tint) { x, y, width, height -> blitSprite(sprite, x, y, width, height) }
+fun Texture(sprite: Identifier, modifier: Modifier = Modifier, tint: KColor = KColor.WHITE) {
+    TextureLayout(sprite, modifier) { x, y, width, height ->
+        drawSprite(sprite, x, y, width, height, tint)
+    }
 }
 
 @Composable
-private fun TintedTexture(
-    loc: ResourceLocation,
+private fun TextureLayout(
+    loc: Identifier,
     modifier: Modifier,
-    tint: KColor,
-    draw: GuiGraphics.(x: Int, y: Int, width: Int, height: Int) -> Unit,
+    draw: GuiGraphicsExtractor.(x: Int, y: Int, width: Int, height: Int) -> Unit,
 ) {
     Layout(
         name = "Texture",
@@ -79,13 +79,9 @@ private fun TintedTexture(
         renderer = object : Renderer {
             override fun render(
                 node: UINode, x: Int, y: Int,
-                guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float,
+                guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
             ) = guiGraphics {
-                depthTested {
-                    setColor(tint.red / 255f, tint.green / 255f, tint.blue / 255f, tint.alpha / 255f)
-                    draw(x, y, node.width, node.height)
-                    setColor(1f, 1f, 1f, 1f)
-                }
+                draw(x, y, node.width, node.height)
             }
         },
         modifier = Modifier.then(DebugModifier(strs = listOf(loc.toString()))).then(modifier),

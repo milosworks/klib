@@ -24,14 +24,14 @@ jobs:
 
       - uses: actions/setup-java@v5
         with:
-          java-version: 21
+          java-version: 25
           distribution: temurin
 
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Build jars
         run: |
-          ./gradlew -Pversion="${GITHUB_REF_NAME#v}" :klib:writeModId :klib:generateFabricMappingsArtifact
+          ./gradlew -Pversion="${GITHUB_REF_NAME#v}" :klib:writeModId :klib:generateFabric1211MappingsArtifact
           ./gradlew -Pversion="${GITHUB_REF_NAME#v}" :klib:assemble
 
       - name: Add commits and jars to the release
@@ -41,7 +41,7 @@ jobs:
         run: |
           node .github/release_notes.ts "$GITHUB_REF_NAME" > klib/build/notes.md
           gh release edit "$GITHUB_REF_NAME" --notes-file klib/build/notes.md
-          gh release upload "$GITHUB_REF_NAME" klib/build/libs/*-neoforge.jar klib/build/libs/*-fabric.jar --clobber
+          gh release upload "$GITHUB_REF_NAME" klib/build/libs/*-neoforge-1.21.1.jar klib/build/libs/*-fabric-1.21.1.jar --clobber
 
       - name: Publish to the Maven
         run: |

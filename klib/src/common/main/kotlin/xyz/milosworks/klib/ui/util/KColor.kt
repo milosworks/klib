@@ -5,6 +5,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.TextColor
 import net.minecraft.util.Mth
 import net.minecraft.world.item.DyeColor
+import xyz.milosworks.klib.util.*
 import java.awt.Color
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -97,7 +98,7 @@ data class KColor(val red: Int = 0, val green: Int = 0, val blue: Int = 0, val a
          * Create a Color based on the color in a [ChatFormatting]
          */
         fun ofFormatting(formatting: ChatFormatting): KColor {
-            return ofRgb(formatting.color ?: 0)
+            return ofRgb(TextColor.fromLegacyFormat(formatting)?.value ?: 0)
         }
 
         /**

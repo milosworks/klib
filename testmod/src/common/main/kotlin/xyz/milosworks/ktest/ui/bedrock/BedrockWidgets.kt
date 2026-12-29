@@ -34,8 +34,7 @@ import xyz.milosworks.klib.ui.modifiers.position.zIndex
 import xyz.milosworks.klib.ui.theme.CustomPainter
 import xyz.milosworks.klib.ui.theme.DrawableComposableTheme
 import xyz.milosworks.klib.ui.util.KColor
-import xyz.milosworks.klib.ui.util.extensions.invoke
-import xyz.milosworks.klib.ui.util.extensions.pose
+import xyz.milosworks.klib.ui.util.extensions.*
 import xyz.milosworks.ktest.ui.bedrock.BedrockButtonDefaults.ShadowThickness
 import xyz.milosworks.ktest.ui.bedrock.BedrockColors.FieldInner
 import kotlin.time.Duration.Companion.milliseconds
@@ -126,7 +125,7 @@ private data class BedrockSurfaceModifier(
 
         // only the label moves, the click area stays
         guiGraphics.pose {
-            translate(0f, press.toFloat(), 0f)
+            translate(0f, press.toFloat())
             drawContent()
         }
     }

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import net.minecraft.client.gui.GuiGraphics
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.layout.Layout
 import xyz.milosworks.klib.ui.layout.LayoutNode
@@ -22,6 +21,7 @@ import xyz.milosworks.klib.ui.util.KColor
 import xyz.milosworks.klib.ui.util.extensions.drawRectOutline
 import xyz.milosworks.klib.ui.util.extensions.fillGradient
 import xyz.milosworks.klib.ui.util.extensions.invoke
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 import kotlin.math.max
 
 @Composable
@@ -47,7 +47,7 @@ private fun SaturationValueArea(
                 node: UINode,
                 x: Int,
                 y: Int,
-                guiGraphics: GuiGraphics,
+                guiGraphics: GuiGraphicsExtractor,
                 mouseX: Int,
                 mouseY: Int,
                 partialTick: Float,
@@ -86,7 +86,7 @@ private fun HueBar(modifier: Modifier = Modifier, hue: Float, onHueChanged: (Flo
                 node: UINode,
                 x: Int,
                 y: Int,
-                guiGraphics: GuiGraphics,
+                guiGraphics: GuiGraphicsExtractor,
                 mouseX: Int,
                 mouseY: Int,
                 partialTick: Float,
@@ -119,7 +119,7 @@ private fun AlphaBar(modifier: Modifier = Modifier, color: HsvColor, onAlphaChan
                 node: UINode,
                 x: Int,
                 y: Int,
-                guiGraphics: GuiGraphics,
+                guiGraphics: GuiGraphicsExtractor,
                 mouseX: Int,
                 mouseY: Int,
                 partialTick: Float,

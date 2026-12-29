@@ -4,11 +4,10 @@
 package xyz.milosworks.klib.util
 
 import net.minecraft.network.chat.*
-import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
-import java.util.*
+import java.util.UUID
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
@@ -123,7 +122,7 @@ class StyleBuilder @PublishedApi internal constructor(private var style: Style =
             style = style.withInsertion(insertion)
         }
 
-    var font: ResourceLocation?
+    var font: FontDescription?
         get() = style.font
         set(font) {
             style = style.withFont(font)
@@ -136,16 +135,15 @@ class StyleBuilder @PublishedApi internal constructor(private var style: Style =
  */
 @ComponentBuilderDsl
 class ClickEventBuilder @PublishedApi internal constructor() {
-    private lateinit var action: ClickEvent.Action
-    private lateinit var value: String
+    private lateinit var event: ClickEvent
 
     fun build(): ClickEvent {
-        return ClickEvent(action, value)
+        return event
     }
 
+    /** Opens a web page. If [value] is not a valid address, it throws. */
     fun openUrl(value: String) {
-        this.action = ClickEvent.Action.OPEN_URL
-        this.value = value
+        event = openUrlEvent(value)
     }
 
     /**
@@ -153,31 +151,26 @@ class ClickEventBuilder @PublishedApi internal constructor() {
      * can't have it.
      */
     fun openFile(value: String) {
-        this.action = ClickEvent.Action.OPEN_FILE
-        this.value = value
+        event = openFileEvent(value)
     }
 
     /** Runs a command as the player. [value] has to start with `/`. */
     fun runCommand(value: String) {
-        this.action = ClickEvent.Action.RUN_COMMAND
-        this.value = value
+        event = runCommandEvent(value)
     }
 
     /** Writes [value] in the chat without sending it. What was written there is replaced. */
     fun suggestCommand(value: String) {
-        this.action = ClickEvent.Action.SUGGEST_COMMAND
-        this.value = value
+        event = suggestCommandEvent(value)
     }
 
     /** Goes to a page. It only works in books. */
-    fun changePage(value: String) {
-        this.action = ClickEvent.Action.CHANGE_PAGE
-        this.value = value
+    fun changePage(page: Int) {
+        event = changePageEvent(page)
     }
 
     fun copyToClipboard(value: String) {
-        this.action = ClickEvent.Action.COPY_TO_CLIPBOARD
-        this.value = value
+        event = copyToClipboardEvent(value)
     }
 }
 
@@ -187,23 +180,19 @@ class ClickEventBuilder @PublishedApi internal constructor() {
  */
 @ComponentBuilderDsl
 class HoverEventBuilder @PublishedApi internal constructor() {
-    private lateinit var action: HoverEvent.Action<out Any>
-    private lateinit var value: Any
+    private lateinit var event: HoverEvent
 
     fun build(): HoverEvent {
-        @Suppress("UNCHECKED_CAST")
-        return HoverEvent(action as HoverEvent.Action<Any>, value)
+        return event
     }
 
     fun text(block: ComponentBuilder.() -> Unit) {
-        action = HoverEvent.Action.SHOW_TEXT
-        value = buildComponent(block)
+        event = showTextEvent(buildComponent(block))
     }
 
-    /** Shows the tooltip of [stack]. */
+    /** Shows the tooltip of [stack], which can't be empty. */
     fun item(stack: ItemStack) {
-        action = HoverEvent.Action.SHOW_ITEM
-        value = HoverEvent.ItemStackInfo(stack)
+        event = showItemEvent(stack)
     }
 
     /**
@@ -212,8 +201,8 @@ class HoverEventBuilder @PublishedApi internal constructor() {
      * @param name The name of the entity. If it is `null`, the one of [block] is used.
      */
     fun entity(type: EntityType<*>, uuid: UUID, name: Component? = null, block: (ComponentBuilder.() -> Unit)? = null) {
-        action = HoverEvent.Action.SHOW_ENTITY
-        value = HoverEvent.EntityTooltipInfo(type, uuid, name ?: block?.let { ComponentBuilder().apply(it).build() })
+        val shown = name ?: block?.let { ComponentBuilder().apply(it).build() }
+        event = showEntityEvent(type, uuid, shown)
     }
 }
 

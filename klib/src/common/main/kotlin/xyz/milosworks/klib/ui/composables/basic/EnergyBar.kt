@@ -37,4 +37,4 @@ fun EnergyBar(
     direction: ProgressDirection = ProgressDirection.BOTTOM_TO_TOP,
     fillColor: Int = 0xFFFF5C33.toInt(),
     variant: String = ThemeVariants.DEFAULT,
-) = EnergyBar(storage.getStoredAmount(), storage.getCapacity(), modifier, direction, fillColor, variant)
+) = EnergyBar(storage.amount, storage.capacity, modifier, direction, fillColor, variant)

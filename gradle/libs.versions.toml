@@ -1,11 +1,12 @@
 [versions]
-cloche = "0.19.13"
+cloche = "0.19.16"
 compose = "1.7.3"
 androidx-collection = "1.4.0"
 
 
 kotlin = "2.2.21"
-kotlin-neoforge = "2.11.1-k2.2.21-3.0+neoforge"
+kotlin-neoforge-mc1211 = "2.11.1-k2.2.21-3.0+neoforge"
+kotlin-neoforge-mc26 = "2.11.1-k2.2.21-3.1+neoforge"
 kotlin-fabric = "1.13.7+kotlin.2.2.21"
 
 kotlinx-serialization = { require = "[1.8.0,)", prefer = "1.9.0" }
@@ -13,25 +14,34 @@ kotlinx-serialization = { require = "[1.8.0,)", prefer = "1.9.0" }
 knbt = "0.11.8"
 tomlkt = "0.5.0"
 
-minecraft = "1.21.1"
-
-parchment = "2024.11.17"
-
-neoforge-loader = "21.1.213"
-
 fabric-loader = "0.19.3"
-fabric-api = "0.116.15"
 
-architectury = "13.0.11"
-
+# 1.21.1
+minecraft-mc1211 = "1.21.1"
+parchment-mc1211 = "2024.11.17"
+neoforge-mc1211 = "21.1.213"
+fabric-api-mc1211 = "0.116.15"
+architectury-mc1211 = "13.0.11"
 common-storage-lib = "0.0.10"
+jei-mc1211 = "19.76.1.484"
+emi-mc1211 = "1.1.24+1.21.1"
 
-jei = "19.76.1.484"
-emi = "1.1.24+1.21.1"
+# 26.1.2
+minecraft-mc2612 = "26.1.2"
+neoforge-mc2612 = "26.1.2.130"
+fabric-api-mc2612 = "0.155.5"
+architectury-mc2612 = "20.2.21"
+
+# 26.4.1
+minecraft-mc2641 = "26.4.1"
+neoforge-mc2641 = "26.4.1.7-beta"
+fabric-api-mc2641 = "0.170.1"
+architectury-mc2641 = "23.3.6"
 
 [libraries]
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
-kotlin-neoforge = { module = "dev.nyon:KotlinLangForge", version.ref = "kotlin-neoforge" }
+kotlin-neoforge-mc1211 = { module = "dev.nyon:KotlinLangForge", version.ref = "kotlin-neoforge-mc1211" }
+kotlin-neoforge-mc26 = { module = "dev.nyon:KotlinLangForge", version.ref = "kotlin-neoforge-mc26" }
 kotlin-fabric = { module = "net.fabricmc:fabric-language-kotlin", version.ref = "kotlin-fabric" }
 
 kotlinx-serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
@@ -42,15 +52,19 @@ kotlinx-serialization-toml = { module = "net.peanuuutz.tomlkt:tomlkt-jvm", versi
 
 androidx-collection = { module = "androidx.collection:collection-jvm", version.ref = "androidx-collection" }
 
-architectury-common = { module = "dev.architectury:architectury", version.ref = "architectury" }
-architectury-neoforge = { module = "dev.architectury:architectury-neoforge", version.ref = "architectury" }
-architectury-fabric = { module = "dev.architectury:architectury-fabric", version.ref = "architectury" }
+architectury-neoforge-mc1211 = { module = "dev.architectury:architectury-neoforge", version.ref = "architectury-mc1211" }
+architectury-fabric-mc1211 = { module = "dev.architectury:architectury-fabric", version.ref = "architectury-mc1211" }
+architectury-neoforge-mc2612 = { module = "dev.architectury:architectury-neoforge", version.ref = "architectury-mc2612" }
+architectury-fabric-mc2612 = { module = "dev.architectury:architectury-fabric", version.ref = "architectury-mc2612" }
+architectury-neoforge-mc2641 = { module = "dev.architectury:architectury-neoforge", version.ref = "architectury-mc2641" }
+architectury-fabric-mc2641 = { module = "dev.architectury:architectury-fabric", version.ref = "architectury-mc2641" }
 
 csl-neoforge = { module = "earth.terrarium.common_storage_lib:common-storage-lib-neoforge-1.21.1", version.ref = "common-storage-lib" }
 csl-fabric = { module = "earth.terrarium.common_storage_lib:common-storage-lib-fabric-1.21.1", version.ref = "common-storage-lib" }
 
-jei = { module = "mezz.jei:jei-1.21.1-common-api", version.ref = "jei" }
-emi = { module = "maven.modrinth:emi", version.ref = "emi" }
+
+jei-mc1211 = { module = "mezz.jei:jei-1.21.1-common-api", version.ref = "jei-mc1211" }
+emi-mc1211 = { module = "maven.modrinth:emi", version.ref = "emi-mc1211" }
 
 
 [plugins]

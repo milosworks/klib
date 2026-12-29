@@ -4,11 +4,11 @@ import com.mojang.logging.LogUtils
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.StringFormat
 import net.minecraft.resources.FileToIdConverter
-import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener
 import net.minecraft.util.profiling.ProfilerFiller
 import org.slf4j.Logger
+import xyz.milosworks.klib.util.Identifier
 import java.io.InputStreamReader
 
 /**
@@ -29,7 +29,7 @@ import java.io.InputStreamReader
  *     fileExtension = ".json",
  * ) {
  *     override fun apply(
- *         prepared: Map<ResourceLocation, MyData>,
+ *         prepared: Map<Identifier, MyData>,
  *         resourceManager: ResourceManager,
  *         profiler: ProfilerFiller,
  *     ) {
@@ -48,7 +48,7 @@ abstract class SerializationReloadListener<T>(
     private val serializer: KSerializer<T>,
     private val directory: String,
     private val fileExtension: String,
-) : SimplePreparableReloadListener<Map<ResourceLocation, T>>() {
+) : SimplePreparableReloadListener<Map<Identifier, T>>() {
 
     companion object {
         private val LOGGER: Logger = LogUtils.getLogger()
@@ -59,7 +59,7 @@ abstract class SerializationReloadListener<T>(
      *
      * @param fileLocation The whole path, with the folder and the extension, like `mymod:my_data/tools/axe.json`.
      */
-    protected open fun shouldLoadResource(fileLocation: ResourceLocation): Boolean = true
+    protected open fun shouldLoadResource(fileLocation: Identifier): Boolean = true
 
     /**
      * Reads the files, before [apply] and in another thread. If several packs have the same file, only the one of the
@@ -68,8 +68,8 @@ abstract class SerializationReloadListener<T>(
     override fun prepare(
         resourceManager: ResourceManager,
         profiler: ProfilerFiller,
-    ): Map<ResourceLocation, T> {
-        val dataMap = mutableMapOf<ResourceLocation, T>()
+    ): Map<Identifier, T> {
+        val dataMap = mutableMapOf<Identifier, T>()
         val fileToIdConverter = FileToIdConverter(directory, fileExtension)
 
         for ((fileLocation, resource) in fileToIdConverter.listMatchingResources(resourceManager)) {

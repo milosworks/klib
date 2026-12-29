@@ -77,22 +77,19 @@ class DragEvent(
 /**
  * A key was pressed, or it is still held.
  *
- * @property keyCode One of the `GLFW_KEY_` constants of GLFW.
- * @property scanCode The number of the key on the keyboard. It is not the same on every system.
- * @property modifiers Which of Shift, Ctrl and Alt are held, with the `GLFW_MOD_` constants of GLFW.
+ * @property key The event of Minecraft, to compare it with a key mapping.
  */
-data class KeyEvent(
-    val keyCode: Int,
-    val scanCode: Int,
-    val modifiers: Int,
-) : InputEvent()
+data class KeyEvent(val key: KeyInput) : BaseKeyEvent(key) {
+    /** One of the `KEY_` constants of [InputConstants][com.mojang.blaze3d.platform.InputConstants]. */
+    val keyCode: Int get() = key.key()
+
+    /** The number of the key on the keyboard. It is not the same on every system. */
+    val scanCode: Int get() = key.scancode()
+}
 
 /**
  * A character was typed.
  *
- * @property modifiers Which of Shift, Ctrl and Alt are held. See [KeyEvent.modifiers].
+ * @property codePoint The character in Unicode. Some, like the emojis, don't fit in a [Char].
  */
-data class CharEvent(
-    val codePoint: Char,
-    val modifiers: Int,
-) : InputEvent()
+data class CharEvent(val codePoint: Int) : InputEvent()

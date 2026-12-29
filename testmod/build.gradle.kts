@@ -1,6 +1,10 @@
 @file:Suppress("UnstableApiUsage")
 
+import earth.terrarium.cloche.api.target.FabricTarget
+import earth.terrarium.cloche.api.target.NeoforgeTarget
 import net.msrandom.stubs.GenerateStubApi
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.jvm.JvmTargetValidationMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -54,54 +58,49 @@ cloche {
         contributors.split(',').map { it.trim() }.forEach { contributor(it) }
     }
 
-    minecraftVersion = libs.versions.minecraft.get()
+    val common1211 = common("common:1.21.1") {
+        accessWideners.from(project(":klib").file("src/common/1.21.1/main/klib.accesswidener"))
 
-    mappings {
-        official()
-        parchment(libs.versions.parchment.get())
+        dependencies {
+            modImplementation(projects.klib)
+        }
     }
 
     common {
-        accessWideners.from(project(":klib").file("src/common/main/klib.accesswidener"))
-
         dependencies {
             compileOnly(libs.kotlin.stdlib)
             compileOnly(libs.kotlinx.serialization.asProvider())
             compileOnly(libs.kotlinx.serialization.json)
             compileOnly(libs.kotlinx.serialization.cbor)
-
-            modImplementation(projects.klib)
         }
     }
 
-    neoforge {
-        loaderVersion = libs.versions.neoforge.loader.get()
+    fun NeoforgeTarget.shared(minecraft: String, neoforge: String, architectury: String) {
+        minecraftVersion = minecraft
+        loaderVersion = neoforge
 
         metadata {
             modLoader = "klf"
             loaderVersion("1")
 
             require(id, project.version.toString())
-            require("architectury", libs.versions.architectury.get())
+            require("architectury", architectury)
         }
 
         dependencies {
-            modImplementation(stripIncludes(libs.kotlin.neoforge))
-            modImplementation(libs.architectury.neoforge)
-
-            modApi(libs.csl.neoforge)
-
             legacyClasspath(dependencies.kotlin("reflect").toString())
 
             legacyClasspath(libs.kotlinx.serialization.json)
             legacyClasspath(libs.kotlinx.serialization.cbor)
             legacyClasspath(libs.kotlinx.serialization.nbt)
+            legacyClasspath(libs.kotlinx.serialization.toml)
 
             legacyClasspath(compose.dependencies.runtime)
         }
     }
 
-    fabric {
+    fun FabricTarget.shared(minecraft: String, fabricApi: String, architectury: String) {
+        minecraftVersion = minecraft
         loaderVersion = libs.versions.fabric.loader.get()
 
         includedClient()
@@ -118,52 +117,82 @@ cloche {
 
             require(id, project.version.toString())
             require("fabric-language-kotlin", libs.versions.kotlin.fabric.get())
-            require("fabric-api", libs.versions.fabric.api.get())
-            require("architectury", libs.versions.architectury.get())
-            suggest("modmenu", "11.0.4")
+            require("fabric-api", fabricApi)
+            require("architectury", architectury)
         }
 
         dependencies {
-            fabricApi(libs.versions.fabric.api.get())
+            fabricApi(fabricApi)
+        }
+    }
 
+    neoforge("neoforge:1.21.1") {
+        dependsOn(common1211)
+        shared(libs.versions.minecraft.mc1211.get(), libs.versions.neoforge.mc1211.get(), libs.versions.architectury.mc1211.get())
+
+        mappings {
+            official()
+            parchment(libs.versions.parchment.mc1211.get())
+        }
+
+        dependencies {
+            modImplementation(stripIncludes(libs.kotlin.neoforge.mc1211))
+            modImplementation(libs.architectury.neoforge.mc1211)
+
+            modApi(libs.csl.neoforge)
+        }
+    }
+
+    fabric("fabric:1.21.1") {
+        dependsOn(common1211)
+        shared(libs.versions.minecraft.mc1211.get(), libs.versions.fabric.api.mc1211.get(), libs.versions.architectury.mc1211.get())
+
+        mappings {
+            official()
+            parchment(libs.versions.parchment.mc1211.get())
+        }
+
+        dependencies {
             modImplementation(libs.kotlin.fabric)
-            modImplementation(libs.architectury.fabric)
-
-            modImplementation("com.terraformersmc:modmenu:11.0.4")
+            modImplementation(libs.architectury.fabric.mc1211)
 
             modApi(libs.csl.fabric)
+
+            modImplementation("com.terraformersmc:modmenu:11.0.4")
         }
     }
 
     targets.all {
+        val minecraft = name.substringAfter(':')
+
         runs {
             client {
+                workingDirectory = layout.projectDirectory.dir("run/$minecraft")
+
                 arguments.addAll("--username", "Vyrek_", "--quickPlaySingleplayer", "Test")
+                jvmVersion = 25
                 jvmArguments.add("-XX:+AllowEnhancedClassRedefinition")
             }
         }
     }
 }
 
-dependencies {
-    compileOnly(projects.klib)
+kotlin.sourceSets {
+    main { kotlin.setSrcDirs(emptyList<File>()) }
+
+    for (folder in listOf("common", "neoforge", "fabric")) {
+        named("${folder}1211") { kotlin.srcDir("src/$folder/main/kotlin") }
+    }
 }
 
-if (System.getProperty("idea.sync.active", "false").toBoolean()) {
-    val klibCommonClasses = files(
-        project(":klib").layout.buildDirectory.dir("classes/java/main"),
-        project(":klib").layout.buildDirectory.dir("classes/kotlin/main"),
-    )
-
-    sourceSets.matching { it.name == "neoforge" || it.name == "fabric" }.configureEach {
-        compileClasspath += klibCommonClasses
-    }
+dependencies {
+    "common1211CompileOnly"(projects.klib) { capabilities { requireCapability("$group:klib-common-1.21.1") } }
 }
 
 java {
     withSourcesJar()
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -172,15 +201,25 @@ kotlin {
         freeCompilerArgs =
             listOf("-Xmulti-platform", "-Xno-check-actual", "-Xexpect-actual-classes", "-Xcontext-parameters")
     }
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
-tasks.named<GenerateStubApi>("createCommonApiStub") {
+tasks.withType<JavaExec>().configureEach {
+    doFirst { workingDir.mkdirs() }
+}
+
+tasks.withType<GenerateStubApi> {
     excludes.add(projects.klib.group!!)
 }
 
 tasks.withType<KotlinCompile> {
+    val since26 = name.contains("26")
+
     compilerOptions {
         optIn.add("kotlinx.serialization.ExperimentalSerializationApi")
+        jvmTarget = if (since26) JvmTarget.JVM_24 else JvmTarget.JVM_21
+
+        if (name.contains("ommon") || name == "compileKotlin") freeCompilerArgs.add("-Xjspecify-annotations=ignore")
     }
+    jvmTargetValidationMode = JvmTargetValidationMode.IGNORE
 }

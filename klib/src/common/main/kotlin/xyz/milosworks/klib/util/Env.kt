@@ -39,5 +39,5 @@ inline fun <T> onServer(crossinline server: () -> T): Optional<T> = EnvExecutor.
 inline val isClient: Boolean get() = Platform.getEnvironment() == Env.CLIENT
 inline val isServer: Boolean get() = Platform.getEnvironment() == Env.SERVER
 
-inline val minecraftClient: Minecraft get() = GameInstance.getClient()
+inline val minecraftClient: Minecraft get() = Minecraft.getInstance()
 inline val minecraftServer: MinecraftServer? get() = GameInstance.getServer()

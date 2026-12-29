@@ -1,7 +1,7 @@
 package xyz.milosworks.klib.ui.blockentity
 
 import kotlinx.serialization.KSerializer
-import earth.terrarium.common_storage_lib.storage.base.UpdateManager
+import xyz.milosworks.klib.transfer.UpdateManager
 import xyz.milosworks.klib.serialization.NBTHolder
 import xyz.milosworks.klib.serialization.SyncedField
 import net.minecraft.core.BlockPos

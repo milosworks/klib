@@ -32,8 +32,8 @@ import xyz.milosworks.klib.ui.util.KColor
 
 private const val DROPDOWN_ROW_HEIGHT = 12
 
-// over the slots and their counts
-private val DROPDOWN_Z = ComposeContainerScreen.SLOT_CONTENT_OFFSET + 10f
+// over the slots
+private val DROPDOWN_Z = ComposeContainerScreen.SLOT_LAYER_OFFSET + 10f
 
 /** The dropdown to choose which [UISection] is shown. */
 @Composable

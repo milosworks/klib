@@ -12,7 +12,7 @@ import net.minecraft.core.*
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import xyz.milosworks.klib.util.*
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.Level
@@ -24,8 +24,8 @@ import xyz.milosworks.klib.serialization.CodecSerializer
 /** A [FriendlyByteBuf] for the properties of a `@Serializable` class, saved with [FriendlyByteBufSerializer]. */
 typealias SFriendlyByteBuf = @Contextual FriendlyByteBuf
 
-/** A [ResourceLocation] for the properties of a `@Serializable` class, saved with [ResourceLocationSerializer]. */
-typealias SResourceLocation = @Contextual ResourceLocation
+/** A [Identifier] for the properties of a `@Serializable` class, saved with [IdentifierSerializer]. */
+typealias SIdentifier = @Contextual Identifier
 
 /** A [Vec3i] for the properties of a `@Serializable` class, saved with [Vec3iSerializer]. */
 typealias SVec3i = @Contextual Vec3i
@@ -67,15 +67,15 @@ object FriendlyByteBufSerializer : KSerializer<FriendlyByteBuf> {
         }
 }
 
-/** Saves a [ResourceLocation] as text, like `minecraft:stone`. */
-object ResourceLocationSerializer : KSerializer<ResourceLocation> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("ResourceLocation", PrimitiveKind.STRING)
+/** Saves a [Identifier] as text, like `minecraft:stone`. */
+object IdentifierSerializer : KSerializer<Identifier> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("Identifier", PrimitiveKind.STRING)
 
-    override fun deserialize(decoder: Decoder): ResourceLocation {
-        return ResourceLocation.parse(decoder.decodeString())
+    override fun deserialize(decoder: Decoder): Identifier {
+        return Identifier.parse(decoder.decodeString())
     }
 
-    override fun serialize(encoder: Encoder, value: ResourceLocation) {
+    override fun serialize(encoder: Encoder, value: Identifier) {
         encoder.encodeString(value.toString())
     }
 }
@@ -199,8 +199,8 @@ object ChunkPosSerializer : KSerializer<ChunkPos> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("ChunkPos", PrimitiveKind.LONG)
 
-    override fun serialize(encoder: Encoder, value: ChunkPos) = encoder.encodeLong(value.toLong())
-    override fun deserialize(decoder: Decoder): ChunkPos = ChunkPos(decoder.decodeLong())
+    override fun serialize(encoder: Encoder, value: ChunkPos) = encoder.encodeLong(value.packed())
+    override fun deserialize(decoder: Decoder): ChunkPos = chunkPosOf(decoder.decodeLong())
 }
 
 /**
@@ -220,13 +220,13 @@ class ResourceKeySerializer<T : Any>(val registry: ResourceKey<out Registry<T>>)
         val DIMENSION = ResourceKeySerializer(Registries.DIMENSION)
     }
 
-    override val descriptor: SerialDescriptor = ResourceLocationSerializer.descriptor
+    override val descriptor: SerialDescriptor = IdentifierSerializer.descriptor
 
     override fun serialize(encoder: Encoder, value: ResourceKey<*>) =
-        encoder.encodeSerializableValue(ResourceLocationSerializer, value.location())
+        encoder.encodeSerializableValue(IdentifierSerializer, value.identifier())
 
     override fun deserialize(decoder: Decoder): ResourceKey<*> =
-        ResourceKey.create<T>(registry, decoder.decodeSerializableValue(ResourceLocationSerializer))
+        ResourceKey.create<T>(registry, decoder.decodeSerializableValue(IdentifierSerializer))
 }
 
 /** Saves a [GlobalPos] as its dimension and its position. */
@@ -316,7 +316,7 @@ object BlockHitResultSerializer : KSerializer<BlockHitResult> {
  */
 val MinecraftSerializersModule = SerializersModule {
     contextual(FriendlyByteBuf::class, FriendlyByteBufSerializer)
-    contextual(ResourceLocation::class, ResourceLocationSerializer)
+    contextual(Identifier::class, IdentifierSerializer)
     contextual(Vec3i::class, Vec3iSerializer)
     contextual(Vec3::class, Vec3Serializer)
     contextual(BlockPos::class, BlockPosSerializer)

@@ -1,8 +1,7 @@
 package xyz.milosworks.klib.ui.layout
 
-import xyz.milosworks.klib.ui.base.ComposeContainerScreen
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import xyz.milosworks.klib.ui.modifiers.core.*
 import xyz.milosworks.klib.ui.modifiers.position.margin.MarginModifier
@@ -21,13 +20,11 @@ import xyz.milosworks.klib.ui.interaction.NodeInteractionState
 import xyz.milosworks.klib.ui.modifiers.input.OnPointerEventModifier
 import xyz.milosworks.klib.ui.modifiers.input.PointerEventType
 import xyz.milosworks.klib.ui.modifiers.input.PointerHoverIconModifier
-import xyz.milosworks.klib.ui.modifiers.input.PointerIcon
-import xyz.milosworks.klib.ui.modifiers.input.PointerIcons
 import xyz.milosworks.klib.ui.modifiers.layout.ClipsPointerModifier
 import xyz.milosworks.klib.ui.modifiers.layout.OnGloballyPositionedModifier
 import xyz.milosworks.klib.ui.modifiers.layout.OnSizeChangedModifier
 import xyz.milosworks.klib.ui.modifiers.layout.RecipeViewerExclusionModifier
-import xyz.milosworks.klib.ui.util.extensions.drawRectOutline
+import xyz.milosworks.klib.ui.util.extensions.*
 import kotlin.reflect.KClass
 
 private const val COMPONENT_OUTLINE = 0xFF00FFFF.toInt()
@@ -42,10 +39,6 @@ private const val COLUMN_SPACING = 6
 private const val INSET_LABEL = 0xFF6666
 private const val OUTSET_LABEL = 0xCC99FF
 private const val STATE_LABEL = 0xFFD700
-
-// over the slots of this layer and under the next layer
-private const val TOOLTIP_Z = 600.0
-private const val DEBUG_Z = 700.0
 
 /** Returns a text like `Padding: l8 r8`, or `null` if every side is zero. */
 private fun edgeLabel(name: String, left: Int, right: Int, top: Int, bottom: Int, color: Int): Component? {
@@ -131,8 +124,9 @@ class LayoutNode(
                 acc
             }
 
-            // tooltips have no handler but they need isHovered
+            // tooltips and cursors have no handler but they need isHovered
             val hoverHandlers = processedModifier.containsKey(TooltipModifier::class) ||
+                processedModifier.containsKey(PointerHoverIconModifier::class) ||
                 pointerModifiers.any {
                     it.eventType == PointerEventType.Enter || it.eventType == PointerEventType.Exit
                 }
@@ -185,14 +179,8 @@ class LayoutNode(
     /** The one set with `Modifier.zIndex`, or `0`. */
     val zIndex: Float get() = get<ZIndexModifier>()?.zIndex ?: 0f
 
-    /** The z it is drawn at, with the [zIndex] of its parents and the z of its [layer] added. */
-    val effectiveZ: Float get() = effectiveZ(ComposeContainerScreen.layerBaseZ(layer))
-
-    /** Returns the highest z of this node and the ones inside it, with [layerOffset] added. */
-    fun getMaxZ(layerOffset: Float): Float {
-        val myZ = effectiveZ(layerOffset)
-        return maxOf(myZ, children.toList().maxOfOrNull { it.getMaxZ(layerOffset) } ?: myZ)
-    }
+    /** The z it is drawn at inside its [layer], with the [zIndex] of its parents added. */
+    val effectiveZ: Float get() = (parent?.effectiveZ ?: 0f) + zIndex
 
     internal fun invalidateChildrenZCache() {
         childrenAscendingZCache = null
@@ -231,8 +219,6 @@ class LayoutNode(
 
     /** Clears the hover, the press and the focus of this node and its children when they are removed. */
     internal fun detach() {
-        // a removed node never gets its Exit so its cursor would stay
-        if (isHovered && get<PointerHoverIconModifier>() != null) PointerIcons.release(this)
         isHovered = false
         hoverCandidate = false
         interactionState?.cancelAll()
@@ -273,9 +259,6 @@ class LayoutNode(
         return childrenDescendingZCache!!
     }
 
-    private fun effectiveZ(layerOffset: Float): Float =
-        (parent?.effectiveZ(layerOffset) ?: layerOffset) + zIndex
-
     override val absoluteCoords: IntCoordinates
         get() {
             var coords = IntCoordinates(x, y)
@@ -308,12 +291,6 @@ class LayoutNode(
 
     /** Marks the nodes under the pointer while [isHovered] is being updated. */
     internal var hoverCandidate: Boolean = false
-
-    private var pendingTooltip: ((GuiGraphics) -> Unit)? = null
-
-    override fun deferTooltip(draw: (GuiGraphics) -> Unit) {
-        rootNode.pendingTooltip = draw
-    }
 
     override fun measure(constraints: Constraints): Placeable {
         // a copy bc the recomposer can change children from another thread
@@ -357,99 +334,30 @@ class LayoutNode(
         get<OnGloballyPositionedModifier>()?.onGloballyPositioned?.invoke(absoluteCoords)
     }
 
-    override fun render(x: Int, y: Int, guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
-        render(x, y, guiGraphics, mouseX, mouseY, partialTick, 0f)
-    }
-
-    /**
-     * Draws this node and everything inside it. It only works on the root node.
-     *
-     * @param deferOverlays Leaves the tooltip and the debug info for [renderOverlays]. Screens with slots use
-     *   it to draw them over the slots.
-     */
-    fun render(
-        x: Int,
-        y: Int,
-        guiGraphics: GuiGraphics,
-        mouseX: Int,
-        mouseY: Int,
-        partialTick: Float,
-        zOffset: Float,
-        deferOverlays: Boolean = false,
-    ) {
+    override fun render(x: Int, y: Int, guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
         if (parent != null) return
-        pendingTooltip = null
-
-        guiGraphics.pose().pushPose()
-        guiGraphics.pose().translate(0.0, 0.0, zOffset.toDouble())
-        renderRecursive(x, y, guiGraphics, mouseX, mouseY, partialTick, zOffset)
-        if (!deferOverlays) drawOverlays(x, y, guiGraphics, mouseX, mouseY, partialTick)
-        guiGraphics.pose().popPose()
+        paint(x, y, guiGraphics, mouseX, mouseY, partialTick)
     }
 
-    /** Draws the tooltip and the debug info that [render] left out with `deferOverlays`. */
-    fun renderOverlays(x: Int, y: Int, guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float, zOffset: Float) {
-        if (parent != null) return
-        guiGraphics.pose().pushPose()
-        guiGraphics.pose().translate(0.0, 0.0, zOffset.toDouble())
-        drawOverlays(x, y, guiGraphics, mouseX, mouseY, partialTick)
-        guiGraphics.pose().popPose()
-    }
-
-    private fun drawOverlays(x: Int, y: Int, guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
-        pendingTooltip?.let { draw ->
-            guiGraphics.pose().pushPose()
-            guiGraphics.pose().translate(0.0, 0.0, TOOLTIP_Z)
-            draw(guiGraphics)
-            guiGraphics.pose().popPose()
-        }
-
-        if (debug) {
-            guiGraphics.pose().pushPose()
-            guiGraphics.pose().translate(0.0, 0.0, DEBUG_Z)
-            renderDebug(x, y, guiGraphics, mouseX, mouseY, partialTick)
-            guiGraphics.pose().popPose()
-        }
-    }
-
-    private fun renderRecursive(x: Int, y: Int, guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float, zOffset: Float) {
-        val dx = this.x + x
-        val dy = this.y + y
-
-        guiGraphics.pose().pushPose()
-        guiGraphics.pose().translate(0.0, 0.0, zIndex.toDouble())
-
-        val contentDrawer: () -> Unit = {
-            renderer.render(this, dx, dy, guiGraphics, mouseX, mouseY, partialTick)
-            // before the children so the tooltip of a child wins
-            get<TooltipModifier>()?.let { mod ->
-                if (mod.lines.isNotEmpty() && isHovered) {
-                    deferTooltip { it.renderComponentTooltip(Minecraft.getInstance().font, mod.lines, mouseX, mouseY) }
-                }
-            }
-            childrenAscendingZ().forEach { it.renderRecursive(dx, dy, guiGraphics, mouseX, mouseY, partialTick, zOffset) }
-            renderer.renderAfterChildren(this, dx, dy, guiGraphics, mouseX, mouseY, partialTick)
-        }
-
-        val drawChain = drawModifiers.reversed().fold(contentDrawer) { acc, mod ->
+    /** Draws the [drawModifiers], and [content] where they say. */
+    internal fun drawWithModifiers(x: Int, y: Int, guiGraphics: GuiGraphicsExtractor, content: () -> Unit) {
+        val drawChain = drawModifiers.reversed().fold(content) { acc, mod ->
             {
                 val scope = object : ContentDrawScope {
                     override val guiGraphics = guiGraphics
                     override val width = this@LayoutNode.width
                     override val height = this@LayoutNode.height
-                    override val x = dx
-                    override val y = dy
+                    override val x = x
+                    override val y = y
                     override fun drawContent() = acc()
                 }
                 with(mod) { scope.draw() }
             }
         }
         drawChain()
-
-        guiGraphics.pose().popPose()
     }
 
-    private fun renderDebug(x: Int, y: Int, guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
+    internal fun renderDebug(x: Int, y: Int, guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
         val dx = this.x + x
         val dy = this.y + y
 
@@ -535,7 +443,7 @@ class LayoutNode(
             var colX = dx + 3
             val textY = tooltipY + row * (font.lineHeight + LINE_SPACING) + 1
             line.forEachIndexed { col, text ->
-                guiGraphics.drawString(font, text, colX, textY, DEBUG_TEXT)
+                guiGraphics.text(font, text, colX, textY, DEBUG_TEXT)
                 if (col < line.size - 1) colX += font.width(text) + COLUMN_SPACING
             }
         }

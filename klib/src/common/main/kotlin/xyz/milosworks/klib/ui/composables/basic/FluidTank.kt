@@ -12,11 +12,9 @@ import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.render.FluidRenderPlatform
 import xyz.milosworks.klib.ui.theme.LocalTheme
 import xyz.milosworks.klib.ui.theme.ThemeVariants
-import xyz.milosworks.klib.ui.util.extensions.depthTested
-import xyz.milosworks.klib.ui.util.extensions.drawPainter
-import xyz.milosworks.klib.ui.util.extensions.invoke
-import xyz.milosworks.klib.ui.util.extensions.scissor
-import net.minecraft.client.gui.GuiGraphics
+import xyz.milosworks.klib.ui.util.KColor
+import xyz.milosworks.klib.ui.util.extensions.*
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 
 private const val FLUID_TANK_MIN_WIDTH = 18
 private const val FLUID_TANK_MIN_HEIGHT = 54
@@ -46,7 +44,7 @@ fun FluidTank(
         renderer = object : Renderer {
             override fun render(
                 node: UINode, x: Int, y: Int,
-                guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float,
+                guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
             ) = guiGraphics {
                 val painter = theme.getPainter(TextureStates.DEFAULT, variant)
                 drawPainter(painter, x, y, node.width, node.height)
@@ -65,16 +63,9 @@ fun FluidTank(
 
                 if (innerW <= 0 || fillH <= 0) return@guiGraphics
 
-                val tint = FluidRenderPlatform.getTintColor(fluid.fluid)
-                val a = ((tint ushr 24) and 0xFF) / 255f
-                val r = ((tint ushr 16) and 0xFF) / 255f
-                val g = ((tint ushr 8) and 0xFF) / 255f
-                val b = (tint and 0xFF) / 255f
-
                 scissor(innerX, fillY, innerX + innerW, fillY + fillH) {
-                    depthTested {
-                        blit(innerX, innerY, innerW, innerH, 0, sprite, r, g, b, a)
-                    }
+                    val tint = FluidRenderPlatform.getTintColor(fluid.fluid)
+                    drawSprite(sprite, innerX, innerY, innerW, innerH, KColor.ofArgb(tint.toLong()))
                 }
             }
         },

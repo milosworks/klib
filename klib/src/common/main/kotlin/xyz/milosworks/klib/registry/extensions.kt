@@ -2,10 +2,12 @@ package xyz.milosworks.klib.registry
 
 import dev.architectury.registry.CreativeTabRegistry
 import dev.architectury.registry.registries.RegistrySupplier
+import net.minecraft.resources.ResourceKey
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Block
+import xyz.milosworks.klib.util.*
 
 /**
  * Registers a tab of the creative inventory. In [block] you give it its title, its icon and its items.
@@ -41,13 +43,13 @@ fun <T : CreativeModeTab, V : T> RegistryHelper<T>.create(
  *
  * object MyBlocks : RegistryHelper<Block>(MyMod.MOD, Registries.BLOCK) {
  *     // with its item
- *     val MY_BLOCK by block("my_block", itemRegistry = MyItems) {
- *         Block(BlockBehaviour.Properties.of())
+ *     val MY_BLOCK by block("my_block", itemRegistry = MyItems) { key ->
+ *         Block(BlockBehaviour.Properties.of().setId(key))
  *     }
  *
  *     // only the block, no item
- *     val HIDDEN_BLOCK by block("hidden") {
- *         Block(BlockBehaviour.Properties.of())
+ *     val HIDDEN_BLOCK by block("hidden") { key ->
+ *         Block(BlockBehaviour.Properties.of().setId(key))
  *     }
  * }
  *
@@ -58,19 +60,19 @@ fun <T : CreativeModeTab, V : T> RegistryHelper<T>.create(
  *
  * @param itemRegistry Where the item is registered, with the same [id]. With `null` the block has no item.
  * @param itemSupplier Creates the item. By default it is a normal [BlockItem], and with `null` the block has no item.
+ * @param supplier Creates the block. It gets the key that its properties need.
  */
-fun <T : Block, V : T> RegistryHelper<T>.block(
+fun <V : Block> RegistryHelper<Block>.block(
     id: String,
     itemRegistry: RegistryHelper<Item>? = null,
     itemSupplier: ((V, Item.Properties) -> BlockItem)? = { block, props -> BlockItem(block, props) },
-    supplier: () -> V,
+    supplier: (ResourceKey<Block>) -> V,
 ): RegistrySupplier<V> {
     val holder = register(id, supplier)
 
     if (itemRegistry != null && itemSupplier != null) {
-        itemRegistry.register(id) {
-            val block = holder.get()
-            itemSupplier.invoke(block, Item.Properties())
+        itemRegistry.register(id) { key ->
+            itemSupplier(holder.get(), Item.Properties().setId(key).useBlockDescriptionPrefix())
         }
     }
 

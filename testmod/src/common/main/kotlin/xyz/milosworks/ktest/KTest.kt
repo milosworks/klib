@@ -3,9 +3,10 @@ package xyz.milosworks.ktest
 import com.mojang.logging.LogUtils
 import dev.architectury.platform.Mod
 import dev.architectury.platform.Platform
-import net.minecraft.resources.ResourceLocation
 import org.slf4j.Logger
 import xyz.milosworks.klib.KLib
+import xyz.milosworks.klib.util.Identifier
+import xyz.milosworks.ktest.block.registerItemHolders
 import xyz.milosworks.ktest.init.*
 import xyz.milosworks.ktest.ui.registerDrawnThemes
 import xyz.milosworks.ktest.ui.registerTestHuds
@@ -25,6 +26,8 @@ object KTest {
         TChannels.init()
         TCreativeTabs.init()
         TMenus.init()
+
+        registerItemHolders()
     }
 
     fun initClient() {
@@ -32,6 +35,6 @@ object KTest {
         registerTestHuds()
     }
 
-    operator fun get(path: String): ResourceLocation =
-        ResourceLocation.fromNamespaceAndPath(ID, path)
+    operator fun get(path: String): Identifier =
+        Identifier.fromNamespaceAndPath(ID, path)
 }

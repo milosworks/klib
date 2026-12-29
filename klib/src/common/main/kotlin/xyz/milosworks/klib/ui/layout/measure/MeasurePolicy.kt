@@ -5,7 +5,7 @@ import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.layout.primitive.IntOffset
 import xyz.milosworks.klib.ui.layout.primitive.IntSize
 import xyz.milosworks.klib.ui.modifiers.core.Constraints
-import net.minecraft.client.gui.GuiGraphics
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 
 /**
  * The node that is being measured. Cast it to
@@ -61,7 +61,7 @@ interface Renderer {
      */
     fun render(
         node: UINode, x: Int, y: Int,
-        guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float,
+        guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
     ) {
     }
 
@@ -73,7 +73,7 @@ interface Renderer {
      */
     fun renderAfterChildren(
         node: UINode, x: Int, y: Int,
-        guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float,
+        guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
     ) {
     }
 }

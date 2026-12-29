@@ -14,9 +14,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
-import net.minecraft.Util
 import xyz.milosworks.klib.ui.layer.LayerStackManager
 import xyz.milosworks.klib.ui.layout.primitive.IntSize
+import xyz.milosworks.klib.util.Util
 import kotlin.coroutines.CoroutineContext
 
 /**

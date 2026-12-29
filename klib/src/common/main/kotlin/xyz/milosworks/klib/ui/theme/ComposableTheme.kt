@@ -2,14 +2,14 @@ package xyz.milosworks.klib.ui.theme
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import net.minecraft.resources.ResourceLocation
+import xyz.milosworks.klib.util.Identifier
 import net.minecraft.server.packs.resources.PreparableReloadListener
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.util.profiling.ProfilerFiller
 import xyz.milosworks.klib.KLib
 import xyz.milosworks.klib.resourcepacks.SerializationReloadListener
 import xyz.milosworks.klib.serialization.SerializationManager
-import xyz.milosworks.klib.serialization.serializers.SResourceLocation
+import xyz.milosworks.klib.serialization.serializers.SIdentifier
 import xyz.milosworks.klib.ui.composables.theme.TextureStates
 import xyz.milosworks.klib.ui.layout.primitive.Size
 
@@ -20,7 +20,7 @@ sealed interface ThemeState {
      * The texture. It can be a sprite from `textures/gui/sprites`, like `klib:java/button`, or the path of an
      * image, like `mymod:textures/gui/widgets.png`. Only an image uses [textureSize], [u] and [v].
      */
-    val texture: SResourceLocation
+    val texture: SIdentifier
 
     /** The size of the whole image, in pixels. */
     @SerialName("texture_size")
@@ -42,7 +42,7 @@ sealed interface ThemeState {
  */
 @Serializable
 data class SimpleThemeState(
-    override val texture: SResourceLocation,
+    override val texture: SIdentifier,
     @SerialName("texture_size") override val textureSize: Size,
     override val u: Int = 0,
     override val v: Int = 0,
@@ -116,7 +116,7 @@ data class ComposableTheme(
          *
          * @throws IllegalStateException If there is none.
          */
-        operator fun get(loc: ResourceLocation): ComposableTheme =
+        operator fun get(loc: Identifier): ComposableTheme =
             ThemeResourceListener.COMPOSABLES[loc]
                 ?: throw IllegalStateException("No theme found for composable: $loc")
     }
@@ -182,15 +182,15 @@ class ThemeResourceListener :
 
     companion object {
         /** The themes that are loaded, by their location. */
-        internal val COMPOSABLES = mutableMapOf<ResourceLocation, ComposableTheme>()
+        internal val COMPOSABLES = mutableMapOf<Identifier, ComposableTheme>()
     }
 
     /** Skips the [ThemeManifest] files. [ThemeManifestResourceListener] loads those. */
-    override fun shouldLoadResource(fileLocation: ResourceLocation): Boolean =
+    override fun shouldLoadResource(fileLocation: Identifier): Boolean =
         !fileLocation.path.endsWith(".theme.json")
 
     override fun apply(
-        objs: Map<ResourceLocation, RawComposableTheme>,
+        objs: Map<Identifier, RawComposableTheme>,
         resourceManager: ResourceManager,
         profiler: ProfilerFiller,
     ) {
@@ -234,14 +234,14 @@ class ThemeResourceListener :
     }
 
     private data class BaseFields(
-        val texture: ResourceLocation,
+        val texture: Identifier,
         val textureSize: Size,
         val u: Int,
         val v: Int,
     )
 
-    private fun baseFields(loc: ResourceLocation, name: String, el: RawThemeState, default: ThemeState?): BaseFields {
-        val texture = el.texture?.let { ResourceLocation.parse(it) }
+    private fun baseFields(loc: Identifier, name: String, el: RawThemeState, default: ThemeState?): BaseFields {
+        val texture = el.texture?.let { Identifier.parse(it) }
             ?: default?.texture
             ?: throw IllegalStateException("Missing texture for state \"$name\" in: $loc")
         val textureSize = el.textureSize
@@ -255,7 +255,7 @@ class ThemeResourceListener :
         )
     }
 
-    private fun parseSimple(loc: ResourceLocation, name: String, el: RawThemeState, default: SimpleThemeState? = null): SimpleThemeState {
+    private fun parseSimple(loc: Identifier, name: String, el: RawThemeState, default: SimpleThemeState? = null): SimpleThemeState {
         val base = baseFields(loc, name, el, default)
         val width = el.width ?: default?.width ?: throw IllegalStateException("Missing width for state \"$name\" in: $loc")
         val height = el.height ?: default?.height ?: throw IllegalStateException("Missing height for state \"$name\" in: $loc")
@@ -270,13 +270,13 @@ class ThemeResourceListener :
         )
     }
 
-    private fun ResourceManager.isNineSliceTexture(texture: ResourceLocation): Boolean {
+    private fun ResourceManager.isNineSliceTexture(texture: Identifier): Boolean {
         val candidates = if (texture.path.startsWith("textures/") && texture.path.endsWith(".png")) {
-            listOf(ResourceLocation.fromNamespaceAndPath(texture.namespace, "${texture.path}.mcmeta"))
+            listOf(Identifier.fromNamespaceAndPath(texture.namespace, "${texture.path}.mcmeta"))
         } else {
             listOf(
-                ResourceLocation.fromNamespaceAndPath(texture.namespace, "textures/gui/sprites/${texture.path}.png.mcmeta"),
-                ResourceLocation.fromNamespaceAndPath(texture.namespace, "textures/${texture.path}.png.mcmeta"),
+                Identifier.fromNamespaceAndPath(texture.namespace, "textures/gui/sprites/${texture.path}.png.mcmeta"),
+                Identifier.fromNamespaceAndPath(texture.namespace, "textures/${texture.path}.png.mcmeta"),
             )
         }
 

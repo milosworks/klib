@@ -1,80 +1,27 @@
 package xyz.milosworks.klib.ui.modifiers.input
 
 import androidx.compose.runtime.Stable
-import org.lwjgl.glfw.GLFW
-import xyz.milosworks.klib.ui.layout.LayoutNode
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
-import xyz.milosworks.klib.util.minecraftClient
 
 /** A shape for the cursor. See [pointerHoverIcon]. */
 @JvmInline
-value class PointerIcon private constructor(internal val shape: Int) {
+value class PointerIcon(internal val cursor: CursorType) {
     companion object {
         /** The normal arrow. */
-        val Default = PointerIcon(0)
+        val Default = PointerIcon(CursorType.DEFAULT)
 
         /** The crosshair, for precise positioning. */
-        val Crosshair = PointerIcon(GLFW.GLFW_CROSSHAIR_CURSOR)
+        val Crosshair = PointerIcon(CursorTypes.CROSSHAIR)
 
         /** The I-beam, for editable text. */
-        val Text = PointerIcon(GLFW.GLFW_IBEAM_CURSOR)
+        val Text = PointerIcon(CursorTypes.IBEAM)
 
         /** The pointing hand, for anything clickable. */
-        val Hand = PointerIcon(GLFW.GLFW_HAND_CURSOR)
+        val Hand = PointerIcon(CursorTypes.POINTING_HAND)
     }
 }
 
-internal object PointerIcons {
-    private val handles = mutableMapOf<Int, Long>()
-
-    /** The node that changed the cursor. */
-    private var owner: Any? = null
-
-    /** The cursor [apply] was called with. [applied] is the one on the screen. */
-    @Volatile
-    private var requested = PointerIcon.Default
-    private var applied = PointerIcon.Default
-
-    @Volatile
-    private var flushScheduled = false
-
-    /** Shows [icon], and remembers that [node] is the one that changed the cursor. */
-    fun claim(node: Any, icon: PointerIcon) {
-        owner = node
-        apply(icon)
-    }
-
-    /** Goes back to the arrow, unless another node already changed the cursor. */
-    fun release(node: Any) {
-        if (owner !== node) return
-        owner = null
-        apply(PointerIcon.Default)
-    }
-
-    /** Changes the cursor to [icon] on the render thread, whatever thread this is called from. */
-    fun apply(icon: PointerIcon) {
-        if (icon == PointerIcon.Default) owner = null
-        requested = icon
-
-        if (flushScheduled) return
-        flushScheduled = true
-        // GLFW cursors only work on the render thread
-        minecraftClient.execute(::flush)
-    }
-
-    private fun flush() {
-        flushScheduled = false
-        val icon = requested
-        if (icon == applied) return
-        applied = icon
-
-        val handle = if (icon.shape == 0) 0L
-        else handles.getOrPut(icon.shape) { GLFW.glfwCreateStandardCursor(icon.shape) }
-        GLFW.glfwSetCursor(minecraftClient.window.window, handle)
-    }
-}
-
-/** Marks the nodes with a [pointerHoverIcon], to take their cursor away if they are removed. */
+/** The cursor of a node. The node asks for it on each frame while it is hovered. */
 internal data class PointerHoverIconModifier(
     val icon: PointerIcon,
 ) : Modifier.Element<PointerHoverIconModifier> {
@@ -93,7 +40,4 @@ internal data class PointerHoverIconModifier(
  * ```
  */
 @Stable
-fun Modifier.pointerHoverIcon(icon: PointerIcon): Modifier = this
-    .then(PointerHoverIconModifier(icon))
-    .onPointerEvent<LayoutNode>(PointerEventType.Enter) { node, _ -> PointerIcons.claim(node, icon) }
-    .onPointerEvent<LayoutNode>(PointerEventType.Exit) { node, _ -> PointerIcons.release(node) }
+fun Modifier.pointerHoverIcon(icon: PointerIcon): Modifier = then(PointerHoverIconModifier(icon))

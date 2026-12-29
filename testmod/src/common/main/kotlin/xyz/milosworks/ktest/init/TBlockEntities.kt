@@ -5,9 +5,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType
 import xyz.milosworks.klib.registry.RegistryHelper
 import xyz.milosworks.ktest.KTest
 import xyz.milosworks.ktest.block.TestBlockEntity
+import xyz.milosworks.ktest.blockEntityType
 
 object TBlockEntities : RegistryHelper<BlockEntityType<*>>(KTest.MOD, Registries.BLOCK_ENTITY_TYPE) {
-    val TEST: BlockEntityType<TestBlockEntity> by register("test") { ->
-        BlockEntityType.Builder.of(::TestBlockEntity, TBlocks.TEST).build(null)
+    val TEST: BlockEntityType<TestBlockEntity> by register("test") {
+        blockEntityType(TBlocks.TEST, ::TestBlockEntity)
     }
 }

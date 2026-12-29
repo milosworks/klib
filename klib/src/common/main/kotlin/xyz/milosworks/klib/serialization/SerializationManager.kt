@@ -35,7 +35,6 @@ import xyz.milosworks.klib.serialization.serializers.MinecraftSerializersModule
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.reflect.KClass
-import com.google.gson.JsonElement as GsonElement
 
 internal typealias EncodeDynamicOp<T> = (input: Any, strategy: KSerializer<Any>) -> T
 internal typealias DecodeDynamicOp<T> = (input: T, strategy: KSerializer<Any>) -> Any
@@ -72,7 +71,7 @@ internal typealias DecodeSerializer<T> = (T, Codec<Any>) -> Any
  * To overwrite existing serializers:
  * ```kotlin
  * val myModule = SerializersModule {
- *     contextual(ResourceLocation::class, CustomResourceLocationSerializer)
+ *     contextual(Identifier::class, CustomIdentifierSerializer)
  * }
  *
  * SerializationManager overwriteWith myModule
@@ -317,18 +316,12 @@ object SerializationManager {
         SerializationManager {
             registerDynamicOp(JsonOps.INSTANCE) {
                 encode { input, strategy -> json.encodeToJsonElement(strategy, input).toGson }
-                decode { input, strategy ->
-                    require(input is GsonElement) { "Expected input of type JsonElement but received ${input.javaClass.simpleName}." }
-
-                    json.decodeFromJsonElement(strategy, input.toKson)
-                }
+                decode { input, strategy -> json.decodeFromJsonElement(strategy, input.toKson) }
             }
 
             registerDynamicOp(NbtOps.INSTANCE) {
                 encode { input, strategy -> nbt.encodeToNbtTag(strategy, input).toMinecraft }
                 decode { input, strategy ->
-                    require(input is Tag) { "Expected input of type Tag but received ${input.javaClass.simpleName}." }
-
                     nbt.decodeFromNbtTag(
                         strategy,
                         input.fromMinecraft

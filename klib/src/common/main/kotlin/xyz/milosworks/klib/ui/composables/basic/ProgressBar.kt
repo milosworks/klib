@@ -1,18 +1,18 @@
 package xyz.milosworks.klib.ui.composables.basic
 
 import androidx.compose.runtime.Composable
+import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.composables.theme.TextureStates
 import xyz.milosworks.klib.ui.layout.Layout
 import xyz.milosworks.klib.ui.layout.measure.MeasureResult
 import xyz.milosworks.klib.ui.layout.measure.Renderer
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.layout.sizeIn
-import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.theme.LocalTheme
 import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.util.extensions.drawPainter
 import xyz.milosworks.klib.ui.util.extensions.invoke
-import net.minecraft.client.gui.GuiGraphics
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 
 internal const val FILL_BAR_MIN_WIDTH = 90
 internal const val FILL_BAR_MIN_HEIGHT = 16
@@ -46,7 +46,7 @@ internal fun ThemedFillBar(
         renderer = object : Renderer {
             override fun render(
                 node: UINode, x: Int, y: Int,
-                guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float,
+                guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
             ) = guiGraphics {
                 val painter = theme.getPainter(TextureStates.DEFAULT, variant)
                 drawPainter(painter, x, y, node.width, node.height)

@@ -3,8 +3,6 @@ package xyz.milosworks.klib.ui.composables.input
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import kotlin.math.roundToInt
-import net.minecraft.client.gui.GuiGraphics
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.composables.theme.WidgetState
 import xyz.milosworks.klib.ui.interaction.DragInteraction
@@ -29,6 +27,8 @@ import xyz.milosworks.klib.ui.theme.LocalTheme
 import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.util.extensions.drawPainter
 import xyz.milosworks.klib.ui.util.extensions.invoke
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
+import kotlin.math.roundToInt
 
 private const val SLIDER_MIN_WIDTH = 96
 private const val SLIDER_MIN_HEIGHT = 20
@@ -188,7 +188,7 @@ fun Slider(
                 node: UINode,
                 x: Int,
                 y: Int,
-                guiGraphics: GuiGraphics,
+                guiGraphics: GuiGraphicsExtractor,
                 mouseX: Int,
                 mouseY: Int,
                 partialTick: Float,

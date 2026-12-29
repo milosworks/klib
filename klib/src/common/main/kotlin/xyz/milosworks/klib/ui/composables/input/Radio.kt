@@ -3,7 +3,6 @@ package xyz.milosworks.klib.ui.composables.input
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.composables.basic.Text
@@ -30,6 +29,7 @@ import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.theme.minSize
 import xyz.milosworks.klib.ui.util.extensions.drawPainter
 import xyz.milosworks.klib.ui.util.extensions.invoke
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 
 /**
  * One of several options where only one can be selected. [RadioGroup] makes a list of them with labels.
@@ -76,7 +76,7 @@ fun RadioButton(
                     node: UINode,
                     x: Int,
                     y: Int,
-                    guiGraphics: GuiGraphics,
+                    guiGraphics: GuiGraphicsExtractor,
                     mouseX: Int,
                     mouseY: Int,
                     partialTick: Float,

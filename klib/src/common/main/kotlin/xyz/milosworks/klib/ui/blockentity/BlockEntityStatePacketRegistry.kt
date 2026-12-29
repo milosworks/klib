@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer
 import xyz.milosworks.klib.networking.KNetworkChannel
 import xyz.milosworks.klib.serialization.SerializationManager
 import xyz.milosworks.klib.ui.base.ComposeContainerMenu
+import xyz.milosworks.klib.util.minecraftServer
 
 /**
  * What each side does with the changes of a block entity. The client puts the ones from a
@@ -25,7 +26,7 @@ object BlockEntityStatePacketRegistry {
 
         KNetworkChannel.serverbound<BlockEntityUpdatePacket> { packet, context ->
             val player = context.player as? ServerPlayer ?: return@serverbound
-            BlockEntityStateManager.applyEdits(packet, player, player.server.tickCount.toLong())
+            BlockEntityStateManager.applyEdits(packet, player, minecraftServer!!.tickCount.toLong())
         }
     }
 }

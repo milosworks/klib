@@ -2,7 +2,6 @@ package xyz.milosworks.klib.ui.composables.containers
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import net.minecraft.client.gui.GuiGraphics
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.composables.theme.TextureStates
 import xyz.milosworks.klib.ui.layout.Layout
@@ -17,6 +16,7 @@ import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.theme.minSize
 import xyz.milosworks.klib.ui.util.extensions.drawPainter
 import xyz.milosworks.klib.ui.util.extensions.invoke
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 
 /**
  * A [Box] with a background from the current theme. [Panel] is the same with padding. If the background is
@@ -46,7 +46,7 @@ fun Surface(
                 node: UINode,
                 x: Int,
                 y: Int,
-                guiGraphics: GuiGraphics,
+                guiGraphics: GuiGraphicsExtractor,
                 mouseX: Int,
                 mouseY: Int,
                 partialTick: Float

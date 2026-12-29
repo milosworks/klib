@@ -6,7 +6,7 @@ import dev.architectury.registry.registries.DeferredRegister
 import dev.architectury.registry.registries.RegistrySupplier
 import net.minecraft.core.Registry
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import xyz.milosworks.klib.util.Identifier
 import xyz.milosworks.klib.util.get
 import xyz.milosworks.klib.util.onClient
 import kotlin.reflect.KProperty
@@ -20,7 +20,7 @@ import kotlin.reflect.KProperty
  * ### Example
  * ```kotlin
  * object MyItems : RegistryHelper<Item>(MyMod.MOD, Registries.ITEM) {
- *     val MY_ITEM by register("my_item") { Item(Item.Properties()) }
+ *     val MY_ITEM by register("my_item") { key -> Item(Item.Properties().setId(key)) }
  * }
  * // on mod init
  * MyItems.init()
@@ -28,12 +28,12 @@ import kotlin.reflect.KProperty
  *
  * @param T The type of the entries, like `Item`.
  */
-abstract class RegistryHelper<T>(
+abstract class RegistryHelper<T : Any>(
     private val mod: Mod,
-    registryKey: ResourceKey<Registry<T>>,
-    private val map: MutableMap<ResourceLocation, RegistrySupplier<out T>>
+    private val registryKey: ResourceKey<Registry<T>>,
+    private val map: MutableMap<Identifier, RegistrySupplier<out T>>
 ) :
-    Map<ResourceLocation, RegistrySupplier<out T>> by map {
+    Map<Identifier, RegistrySupplier<out T>> by map {
     constructor(mod: Mod, registryKey: ResourceKey<Registry<T>>) : this(mod, registryKey, mutableMapOf())
 
     private val registry: DeferredRegister<T> = DeferredRegister.create(mod.modId, registryKey)
@@ -70,17 +70,14 @@ abstract class RegistryHelper<T>(
 
     /**
      * Registers an entry with the namespace of this mod. [supplier] creates it, and it is not called here, but when the
-     * game registers the entries.
+     * game registers the entries. It gets the key of the entry, because items, blocks and entities need it to be created.
      */
-    fun <R : T> register(id: String, supplier: () -> R): RegistrySupplier<R> {
-        val ret = registry.register(id, supplier)
-        map[ret.id] = ret
-        return ret
-    }
+    fun <R : T> register(id: String, supplier: (ResourceKey<T>) -> R): RegistrySupplier<R> = register(mod[id], supplier)
 
     /** Like the other [register], but [id] can have any namespace. */
-    fun <R : T> register(id: ResourceLocation, supplier: () -> R): RegistrySupplier<R> {
-        val ret = registry.register(id, supplier)
+    fun <R : T> register(id: Identifier, supplier: (ResourceKey<T>) -> R): RegistrySupplier<R> {
+        val key = ResourceKey.create(registryKey, id)
+        val ret = registry.register(id) { supplier(key) }
         map[ret.id] = ret
         return ret
     }

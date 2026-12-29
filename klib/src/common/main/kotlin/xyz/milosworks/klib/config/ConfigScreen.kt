@@ -5,7 +5,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import dev.architectury.platform.Platform
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.resources.language.I18n
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import xyz.milosworks.klib.ui.base.ComposeScreen
@@ -29,6 +29,7 @@ import xyz.milosworks.klib.ui.modifiers.layout.width
 import xyz.milosworks.klib.ui.theme.LocalTheme
 import xyz.milosworks.klib.ui.theme.Theme
 import xyz.milosworks.klib.ui.util.KColor
+import xyz.milosworks.klib.util.*
 
 private const val CONTENT_WIDTH = 260
 private const val CONTROL_WIDTH = 90
@@ -131,7 +132,7 @@ internal class ConfigScreen(private val config: ClientConfig, private val parent
         Row(horizontalArrangement = Arrangement.spacedBy(ROW_GAP.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.width(LABEL_WIDTH), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(Component.translatableWithFallback(key, option.key), color = colors.label, dropShadow = false)
-                if (I18n.exists("$key.description")) {
+                if (Language.getInstance().has("$key.description")) {
                     Text(
                         Component.translatable("$key.description"),
                         color = colors.description,
@@ -171,7 +172,7 @@ internal class ConfigScreen(private val config: ClientConfig, private val parent
 
     companion object {
         fun register(config: ClientConfig) {
-            Platform.getMod(config.modId).registerConfigurationScreen { parent -> ConfigScreen(config, parent) }
+            registerConfigScreen(Platform.getMod(config.modId)) { parent -> ConfigScreen(config, parent) }
         }
     }
 }

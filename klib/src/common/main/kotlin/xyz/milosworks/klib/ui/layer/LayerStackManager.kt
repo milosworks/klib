@@ -14,8 +14,6 @@ import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.gui.screens.Screen
-import org.lwjgl.glfw.GLFW
 import xyz.milosworks.klib.KLibConfig
 import xyz.milosworks.klib.ui.animation.AnimationSpec
 import xyz.milosworks.klib.ui.animation.Easing
@@ -44,7 +42,9 @@ import net.minecraft.network.chat.Component
 import java.util.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import xyz.milosworks.klib.ui.modifiers.input.KeyInput
 import xyz.milosworks.klib.ui.modifiers.position.zIndex
+import xyz.milosworks.klib.util.*
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -335,15 +335,15 @@ class LayerStackManager(private val parentComposition: CompositionContext) {
      * Shows or hides the debug overlay of every layer with Ctrl+Shift+D, if the debug mode is on in the config of
      * klib. While Shift is held, the overlay has more information.
      */
-    fun handleDebugKeyPressed(keyCode: Int, modifiers: Int) {
-        // GLFW also puts Caps Lock and Num Lock here, and leaves out the key that was just pressed
-        val chord = GLFW.GLFW_MOD_CONTROL or GLFW.GLFW_MOD_SHIFT
-        val chordHeld = (modifiers and chord) == chord || (Screen.hasControlDown() && Screen.hasShiftDown())
-        if (keyCode == InputConstants.KEY_D && chordHeld && KLibConfig.debugMode) {
+    fun handleDebugKeyPressed(key: KeyInput) {
+        // the event may not have the keys that were just pressed
+        val chordHeld = (key.hasControlDown() && key.hasShiftDown())
+            || (minecraftClient.hasControlDown() && minecraftClient.hasShiftDown())
+        if (key.key() == InputConstants.KEY_D && chordHeld && KLibConfig.debugMode) {
             val enabled = layers.firstOrNull()?.rootNode?.debug != true
             layers.forEach { it.rootNode.debug = enabled }
         }
-        if (keyCode == InputConstants.KEY_LSHIFT || keyCode == InputConstants.KEY_RSHIFT) {
+        if (key.key() == InputConstants.KEY_LSHIFT || key.key() == InputConstants.KEY_RSHIFT) {
             layers.forEach { if (it.rootNode.debug) it.rootNode.extraDebug = true }
         }
     }

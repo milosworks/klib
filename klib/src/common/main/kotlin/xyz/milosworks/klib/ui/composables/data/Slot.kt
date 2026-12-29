@@ -4,6 +4,8 @@ import androidx.compose.runtime.*
 import kotlinx.serialization.Serializable
 import xyz.milosworks.klib.ui.base.ComposeContainerMenu
 import xyz.milosworks.klib.ui.base.LocalContainerMenu
+import xyz.milosworks.klib.ui.base.UINode
+import xyz.milosworks.klib.ui.composables.containers.Scrollable
 import xyz.milosworks.klib.ui.composables.theme.TextureStates
 import xyz.milosworks.klib.ui.layer.LocalLayerDepth
 import xyz.milosworks.klib.ui.layout.Layout
@@ -20,12 +22,10 @@ import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.layout.onGloballyPositioned
 import xyz.milosworks.klib.ui.modifiers.layout.sizeIn
 import xyz.milosworks.klib.ui.modifiers.position.padding.padding
-import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.theme.LocalTheme
 import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.util.extensions.drawPainter
-import xyz.milosworks.klib.ui.composables.containers.Scrollable
-import net.minecraft.client.gui.GuiGraphics
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 
 /** Where a group of slots is and how big it is. [Slots] fills it in. */
 @Serializable
@@ -185,7 +185,7 @@ fun Slot(texture: String = "slot", modifier: Modifier = Modifier) {
         renderer = object : Renderer {
             override fun render(
                 node: UINode, x: Int, y: Int,
-                guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float,
+                guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
             ) {
                 guiGraphics.drawPainter(painter, x, y, node.width, node.height)
 
@@ -268,7 +268,7 @@ private fun PlayerSlot(texture: String = "slot", modifier: Modifier = Modifier) 
         renderer = object : Renderer {
             override fun render(
                 node: UINode, x: Int, y: Int,
-                guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float,
+                guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
             ) {
                 guiGraphics.drawPainter(painter, x, y, node.width, node.height)
 

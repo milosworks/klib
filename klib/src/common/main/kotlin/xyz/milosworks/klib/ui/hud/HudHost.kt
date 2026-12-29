@@ -2,24 +2,21 @@ package xyz.milosworks.klib.ui.hud
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
-import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
-import org.lwjgl.opengl.GL11
+import xyz.milosworks.klib.util.*
 import xyz.milosworks.klib.ui.base.ComposeScene
 import xyz.milosworks.klib.ui.base.LocalScreenSize
 import xyz.milosworks.klib.ui.layer.Layer
 import xyz.milosworks.klib.ui.layout.primitive.IntSize
 import xyz.milosworks.klib.ui.modifiers.core.Constraints
-import xyz.milosworks.klib.util.minecraftClient
 
 // off screen so nothing counts as hovered
 private const val NO_POINTER = -1
 
 /**
  * Composes and draws everything in [HudRegistry]. Each loader calls [render] once per slot on every frame, NeoForge
- * from `registerHudLayers` and Fabric from `GuiMixin`. The slot `n` is drawn right before the [VanillaHudLayer] with
+ * from `registerHudLayers` and Fabric from its own events. The slot `n` is drawn right before the [VanillaHudLayer] with
  * the ordinal `n`, and there is one more after the last layer.
  */
 internal object HudHost {
@@ -41,7 +38,7 @@ internal object HudHost {
 
     fun isHidden(part: VanillaHudPart): Boolean = hiders[part.ordinal] > 0
 
-    fun render(slot: Int, guiGraphics: GuiGraphics, deltaTracker: DeltaTracker) {
+    fun render(slot: Int, guiGraphics: GuiGraphicsExtractor, deltaTracker: DeltaTracker) {
         val minecraft = minecraftClient
         if (minecraft.options.hideGui || minecraft.player == null) return
 
@@ -52,18 +49,12 @@ internal object HudHost {
         val constraints = Constraints(maxWidth = scene.size.width, maxHeight = scene.size.height)
         val partialTick = deltaTracker.getGameTimeDeltaPartialTick(false)
 
-        RenderSystem.enableBlend()
-        RenderSystem.defaultBlendFunc()
         scene.withSnapshot {
-            for (layer in layers) {
-                clearDepth(guiGraphics)
+            drawHudLayers(guiGraphics, layers) { layer ->
                 layer.rootNode.measure(constraints)
-                layer.rootNode.render(0, 0, guiGraphics, NO_POINTER, NO_POINTER, partialTick, 0f)
+                layer.rootNode.render(0, 0, guiGraphics, NO_POINTER, NO_POINTER, partialTick)
             }
         }
-        clearDepth(guiGraphics)
-        RenderSystem.disableBlend()
-        RenderSystem.enableDepthTest()
     }
 
     /**
@@ -77,7 +68,7 @@ internal object HudHost {
         slots.forEach { it.clear() }
     }
 
-    private fun beginFrame(minecraft: Minecraft, guiGraphics: GuiGraphics) {
+    private fun beginFrame(minecraft: Minecraft, guiGraphics: GuiGraphicsExtractor) {
         val entries = HudRegistry.entries
         if (entries.isEmpty()) return
 
@@ -103,11 +94,5 @@ internal object HudHost {
             }
         }
         slots[entry.placement.slot] += scene.layerManager.layers.last()
-    }
-
-    // items are taller than the gap between the layers of vanilla so they would show over the next one
-    private fun clearDepth(guiGraphics: GuiGraphics) {
-        guiGraphics.flush()
-        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX)
     }
 }

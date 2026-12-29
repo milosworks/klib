@@ -1,6 +1,7 @@
 package xyz.milosworks.klib.ui.composables.containers
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import xyz.milosworks.klib.ui.base.LocalContainerScreen
 import xyz.milosworks.klib.ui.composables.data.PlayerSlots
 import xyz.milosworks.klib.ui.layout.containers.Box
@@ -41,12 +42,15 @@ fun ContainerPanel(
                 modifier = Modifier
                     .padding(top = titleSpacing)
                     .onGloballyPositioned { coords ->
-                        screen.titleLabelPos = coords
+                        screen.titleLabelPos = coords.takeIf { titleSpacing > 0 }
                     }
             ) {
                 content()
             }
             if (showPlayerInventory) {
+                DisposableEffect(screen) {
+                    onDispose { screen.inventoryLabelPos = null }
+                }
                 Box(
                     modifier = Modifier
                         .padding(top = inventorySpacing)

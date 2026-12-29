@@ -1,17 +1,16 @@
 package xyz.milosworks.klib.ui.composables.input
 
 import androidx.compose.runtime.*
-import net.minecraft.client.gui.GuiGraphics
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.composables.theme.TextureStates
 import xyz.milosworks.klib.ui.composables.theme.WidgetState
+import xyz.milosworks.klib.ui.interaction.MutableInteractionSource
+import xyz.milosworks.klib.ui.interaction.collectIsHoveredAsState
 import xyz.milosworks.klib.ui.layout.Layout
 import xyz.milosworks.klib.ui.layout.containers.Box
 import xyz.milosworks.klib.ui.layout.containers.BoxMeasurePolicy
 import xyz.milosworks.klib.ui.layout.measure.Renderer
 import xyz.milosworks.klib.ui.layout.primitive.Alignment
-import xyz.milosworks.klib.ui.interaction.MutableInteractionSource
-import xyz.milosworks.klib.ui.interaction.collectIsHoveredAsState
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.debug
 import xyz.milosworks.klib.ui.modifiers.input.PointerIcon
@@ -23,6 +22,7 @@ import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.theme.minSize
 import xyz.milosworks.klib.ui.util.extensions.drawPainter
 import xyz.milosworks.klib.ui.util.extensions.invoke
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 
 /**
  * A checkbox drawn with the current theme. It does not change on its own, so pass the value of
@@ -65,7 +65,7 @@ fun Checkbox(
                     node: UINode,
                     x: Int,
                     y: Int,
-                    guiGraphics: GuiGraphics,
+                    guiGraphics: GuiGraphicsExtractor,
                     mouseX: Int,
                     mouseY: Int,
                     partialTick: Float

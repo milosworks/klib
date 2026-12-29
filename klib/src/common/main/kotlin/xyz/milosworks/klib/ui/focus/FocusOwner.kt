@@ -1,7 +1,6 @@
 package xyz.milosworks.klib.ui.focus
 
-import com.mojang.blaze3d.platform.InputConstants
-import net.minecraft.client.gui.screens.Screen
+import xyz.milosworks.klib.ui.modifiers.input.KeyInput
 import xyz.milosworks.klib.ui.interaction.FocusInteraction
 import xyz.milosworks.klib.ui.interaction.OngoingInteraction
 import xyz.milosworks.klib.ui.layout.LayoutNode
@@ -49,9 +48,9 @@ internal class FocusOwner(private val rootsProvider: () -> List<LayoutNode>) : F
     }
 
     /** Moves the focus with Tab, or back with Shift and Tab. Returns whether the key was Tab. */
-    fun onKeyPressed(keyCode: Int): Boolean {
-        if (keyCode != InputConstants.KEY_TAB) return false
-        moveFocus(if (Screen.hasShiftDown()) FocusDirection.Previous else FocusDirection.Next)
+    fun onKeyPressed(event: KeyInput): Boolean {
+        if (!event.isCycleFocus) return false
+        moveFocus(if (event.hasShiftDown()) FocusDirection.Previous else FocusDirection.Next)
         return true
     }
 

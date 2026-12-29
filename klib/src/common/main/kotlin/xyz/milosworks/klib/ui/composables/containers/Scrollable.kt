@@ -1,10 +1,9 @@
 package xyz.milosworks.klib.ui.composables.containers
 
 import androidx.compose.runtime.*
-import net.minecraft.Util
-import net.minecraft.client.gui.GuiGraphics
-import net.minecraft.util.Mth
-import org.lwjgl.glfw.GLFW
+import com.mojang.blaze3d.platform.InputConstants
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
+import xyz.milosworks.klib.util.Util
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.composables.data.LocalSlotClipBounds
 import xyz.milosworks.klib.ui.composables.data.SlotClipSource
@@ -165,11 +164,11 @@ fun Scrollable(
             name = "Scrollable",
             measurePolicy = measurePolicy,
             renderer = object : Renderer {
-                override fun render(node: UINode, x: Int, y: Int, guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) = guiGraphics {
+                override fun render(node: UINode, x: Int, y: Int, guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) = guiGraphics {
                     enableScissor(x, y, x + node.width, y + node.height)
                 }
 
-                override fun renderAfterChildren(node: UINode, x: Int, y: Int, guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) = guiGraphics {
+                override fun renderAfterChildren(node: UINode, x: Int, y: Int, guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) = guiGraphics {
                     val lerpFactor = (0.4f * partialTick).coerceIn(0.05f, 1f).toDouble()
                     val next = state.currentScrollPosition + (state.scrollOffset - state.currentScrollPosition) * lerpFactor
                     state.currentScrollPosition = if (abs(state.scrollOffset - next) <= SCROLL_SNAP_EPSILON) state.scrollOffset else next
@@ -178,7 +177,7 @@ fun Scrollable(
                         val timeSinceInteract = Util.getMillis() - state.lastInteractTime
                         if (!(timeSinceInteract > SCROLLBAR_FADE_DURATION_MS && !state.isDraggingScrollbar)) {
                             val fadeAlpha = if (state.isDraggingScrollbar) 1f else 1f - (timeSinceInteract.toFloat() / SCROLLBAR_FADE_DURATION_MS)
-                            val alpha = Mth.clamp((fadeAlpha * scrollbarColor.alpha).toInt(), 0, 255)
+                            val alpha = (fadeAlpha * scrollbarColor.alpha).toInt().coerceIn(0, 255)
                             if (alpha > 0) {
                                 val colorWithAlpha = scrollbarColor.rgb or (alpha shl 24)
                                 val trackSize = state.containerSize
@@ -254,12 +253,12 @@ fun Scrollable(
                 .onKeyEvent { _, event ->
                     val amount = state.containerSize * 0.8
                     when (event.keyCode) {
-                        GLFW.GLFW_KEY_DOWN -> if (direction == ScrollDirection.VERTICAL) state.scrollBy(SCROLL_SENSITIVITY)
-                        GLFW.GLFW_KEY_UP -> if (direction == ScrollDirection.VERTICAL) state.scrollBy(-SCROLL_SENSITIVITY)
-                        GLFW.GLFW_KEY_RIGHT -> if (direction == ScrollDirection.HORIZONTAL) state.scrollBy(SCROLL_SENSITIVITY)
-                        GLFW.GLFW_KEY_LEFT -> if (direction == ScrollDirection.HORIZONTAL) state.scrollBy(-SCROLL_SENSITIVITY)
-                        GLFW.GLFW_KEY_PAGE_DOWN -> state.scrollBy(amount)
-                        GLFW.GLFW_KEY_PAGE_UP -> state.scrollBy(-amount)
+                        InputConstants.KEY_DOWN -> if (direction == ScrollDirection.VERTICAL) state.scrollBy(SCROLL_SENSITIVITY)
+                        InputConstants.KEY_UP -> if (direction == ScrollDirection.VERTICAL) state.scrollBy(-SCROLL_SENSITIVITY)
+                        InputConstants.KEY_RIGHT -> if (direction == ScrollDirection.HORIZONTAL) state.scrollBy(SCROLL_SENSITIVITY)
+                        InputConstants.KEY_LEFT -> if (direction == ScrollDirection.HORIZONTAL) state.scrollBy(-SCROLL_SENSITIVITY)
+                        InputConstants.KEY_PAGEDOWN -> state.scrollBy(amount)
+                        InputConstants.KEY_PAGEUP -> state.scrollBy(-amount)
                         else -> return@onKeyEvent
                     }
                     event.consume()

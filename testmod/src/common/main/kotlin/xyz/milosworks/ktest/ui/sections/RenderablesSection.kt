@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
-import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
@@ -25,6 +23,8 @@ import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.layout.size
 import xyz.milosworks.klib.ui.util.KColor
 import xyz.milosworks.klib.ui.util.extensions.drawRectOutline
+import xyz.milosworks.klib.util.Identifier
+import xyz.milosworks.ktest.createPig
 
 /** Big enough to see the shading of the blocks. */
 private const val RENDERABLE_SIZE = 48
@@ -40,7 +40,7 @@ internal fun RenderablesSection() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Block(Blocks.FURNACE.defaultBlockState(), modifier = Modifier.size(RENDERABLE_SIZE))
             Block(Blocks.OAK_STAIRS.defaultBlockState(), modifier = Modifier.size(RENDERABLE_SIZE))
-            Block(Blocks.BLUE_STAINED_GLASS.defaultBlockState(), modifier = Modifier.size(RENDERABLE_SIZE))
+            Block(Blocks.ICE.defaultBlockState(), modifier = Modifier.size(RENDERABLE_SIZE))
             Block(Blocks.CHEST.defaultBlockState(), modifier = Modifier.size(RENDERABLE_SIZE))
         }
 
@@ -53,7 +53,7 @@ internal fun RenderablesSection() {
 
         Label("Entity - whole, turned, and closer than what fits")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            val pig = remember { Minecraft.getInstance().level?.let { EntityType.PIG.create(it) } }
+            val pig = remember { Minecraft.getInstance().level?.let(::createPig) }
             if (pig != null) {
                 Entity(pig, Modifier.size(RENDERABLE_SIZE))
                 Entity(pig, Modifier.size(RENDERABLE_SIZE), yaw = 35f, pitch = 25f)
@@ -64,7 +64,7 @@ internal fun RenderablesSection() {
         Label("Texture - a UV region of a raw png, and a sprite. Canvas - a square")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Texture(
-                ResourceLocation.parse("minecraft:textures/block/diamond_block.png"),
+                Identifier.parse("minecraft:textures/block/diamond_block.png"),
                 0f,
                 0f,
                 16,
@@ -73,7 +73,7 @@ internal fun RenderablesSection() {
                 16,
                 Modifier.size(RENDERABLE_SIZE),
             )
-            Texture(ResourceLocation.parse("minecraft:hud/heart/full"), Modifier.size(RENDERABLE_SIZE))
+            Texture(Identifier.parse("minecraft:hud/heart/full"), Modifier.size(RENDERABLE_SIZE))
             Canvas(Modifier.size(RENDERABLE_SIZE)) {
                 guiGraphics.drawRectOutline(x, y, width, height, KColor.WHITE.argb, thickness = 3)
             }

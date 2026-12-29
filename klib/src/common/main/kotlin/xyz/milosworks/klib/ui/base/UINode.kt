@@ -1,6 +1,6 @@
 package xyz.milosworks.klib.ui.base
 
-import net.minecraft.client.gui.GuiGraphics
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 import xyz.milosworks.klib.ui.layout.LayoutNode
 import xyz.milosworks.klib.ui.layout.measure.MeasurePolicy
 import xyz.milosworks.klib.ui.layout.measure.Renderer
@@ -43,11 +43,5 @@ interface UINode {
     var renderState: String?
 
     /** Draws the node and everything inside it. It only works on the root node. */
-    fun render(x: Int, y: Int, guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float)
-
-    /**
-     * Calls [draw] after the whole layer is drawn, so that nothing covers it. Use it for tooltips. Only the last one
-     * of each frame is drawn.
-     */
-    fun deferTooltip(draw: (GuiGraphics) -> Unit)
+    fun render(x: Int, y: Int, guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float)
 }

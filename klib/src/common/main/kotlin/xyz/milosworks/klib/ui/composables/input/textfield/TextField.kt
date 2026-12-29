@@ -8,11 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
-import net.minecraft.client.renderer.RenderType
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
-import net.minecraft.util.Mth
+import xyz.milosworks.klib.util.Identifier
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.composables.basic.LocalTextStyle
 import xyz.milosworks.klib.ui.composables.basic.fit
@@ -25,15 +23,11 @@ import xyz.milosworks.klib.ui.modifiers.position.padding.PaddingValues
 import xyz.milosworks.klib.ui.theme.LocalTheme
 import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.util.KColor
-import xyz.milosworks.klib.ui.util.extensions.depthTested
-import xyz.milosworks.klib.ui.util.extensions.drawPainter
-import xyz.milosworks.klib.ui.util.extensions.invoke
-import xyz.milosworks.klib.ui.util.extensions.pose
-import xyz.milosworks.klib.ui.util.extensions.scissor
+import xyz.milosworks.klib.ui.util.extensions.*
 import kotlin.math.max
 import kotlin.math.min
 
-private val SCROLLER_SPRITE = ResourceLocation.withDefaultNamespace("widget/scroller")
+private val SCROLLER_SPRITE = Identifier.withDefaultNamespace("widget/scroller")
 private const val SCROLL_BAR_W = 8
 
 /**
@@ -162,7 +156,7 @@ fun TextField(
                     node: UINode,
                     x: Int,
                     y: Int,
-                    guiGraphics: GuiGraphics,
+                    guiGraphics: GuiGraphicsExtractor,
                     mouseX: Int,
                     mouseY: Int,
                     partialTick: Float,
@@ -185,12 +179,12 @@ fun TextField(
                     val cursor = if (state.showCursor && state.isFocused) cursorColor.argb else 0
 
                     if (placeholder != null && value.text.isEmpty()) {
-                        drawString(font, font.fit(placeholder, cw), cx, cy, KColor.GRAY.argb, dropShadow)
+                        text(font, font.fit(placeholder, cw), cx, cy, KColor.GRAY.argb, dropShadow)
                     }
 
                     if (singleLine) {
                         pose {
-                            translate(cx.toDouble(), cy.toDouble(), 0.0)
+                            translate(cx.toFloat(), cy.toFloat())
                             renderSingleLine(
                                 shown, font, state, cw, textColor.argb, cursor, selectionColor.argb, dropShadow,
                             )
@@ -201,7 +195,7 @@ fun TextField(
                     val lines = shown.text.lines()
                     scissor(cx, cy, cx + cw, cy + ch) {
                         pose {
-                            translate(cx.toDouble(), cy - state.scrollY, 0.0)
+                            translate(cx.toFloat(), (cy - state.scrollY).toFloat())
                             renderMultiLine(shown, font, lines, cursor, selectionColor.argb, textColor.argb, dropShadow)
                         }
                     }
@@ -220,7 +214,7 @@ private fun TextFieldValue.withText(text: String): TextFieldValue {
     return TextFieldValue(text, TextRange(cursor))
 }
 
-private fun GuiGraphics.renderSingleLine(
+private fun GuiGraphicsExtractor.renderSingleLine(
     value: TextFieldValue,
     font: Font,
     state: TextFieldState,
@@ -234,15 +228,15 @@ private fun GuiGraphics.renderSingleLine(
     val visible = font.plainSubstrByWidth(value.text.drop(state.displayPos), width)
     fun edge(index: Int) = font.width(visible.take((index - state.displayPos).coerceAtLeast(0)))
 
-    drawString(font, visible, 0, 0, tc, dropShadow)
-    if (sel.length > 0) fill(RenderType.guiTextHighlight(), edge(sel.min), 0, edge(sel.max), font.lineHeight, sc)
+    text(font, visible, 0, 0, tc, dropShadow)
+    if (sel.length > 0) fillTextHighlight(edge(sel.min), 0, edge(sel.max), font.lineHeight, sc)
     if (cc != 0 && sel.isCollapsed && sel.start - state.displayPos in 0..visible.length) {
         val cx = edge(sel.start)
         fill(cx, 0, cx + 1, font.lineHeight, cc)
     }
 }
 
-private fun GuiGraphics.renderMultiLine(
+private fun GuiGraphicsExtractor.renderMultiLine(
     value: TextFieldValue,
     font: Font,
     lines: List<String>,
@@ -256,7 +250,7 @@ private fun GuiGraphics.renderMultiLine(
     var y = 0
     var charIdx = 0
     for (line in lines) {
-        drawString(font, line, 0, y, tc, dropShadow)
+        text(font, line, 0, y, tc, dropShadow)
         if (sel.length > 0) {
             val ls = charIdx
             val le = ls + line.length
@@ -265,7 +259,7 @@ private fun GuiGraphics.renderMultiLine(
                 val eil = min(sel.max, le) - ls
                 val sx = font.width(line.take(sil))
                 val ex = font.width(line.take(eil))
-                fill(RenderType.guiTextHighlight(), sx, y, ex, y + font.lineHeight, sc)
+                fillTextHighlight(sx, y, ex, y + font.lineHeight, sc)
             }
         }
         y += font.lineHeight
@@ -284,13 +278,10 @@ private fun GuiGraphics.renderMultiLine(
     }
 }
 
-private fun GuiGraphics.renderScrollBar(x: Int, y: Int, innerH: Int, contentH: Int, scrollY: Double) {
-    val thumbH = Mth.clamp((innerH * innerH) / contentH, 32, innerH)
+private fun GuiGraphicsExtractor.renderScrollBar(x: Int, y: Int, innerH: Int, contentH: Int, scrollY: Double) {
+    val thumbH = ((innerH * innerH) / contentH).coerceAtMost(innerH).coerceAtLeast(32)
     val maxScroll = (contentH - innerH).coerceAtLeast(1)
-    val sby = y + Mth.clamp(
-        (scrollY * (innerH - thumbH)) / maxScroll,
-        0.0,
-        (innerH - thumbH).toDouble()
-    ).toInt()
-    depthTested { blitSprite(SCROLLER_SPRITE, x, sby, SCROLL_BAR_W, thumbH) }
+    val sby = y + ((scrollY * (innerH - thumbH)) / maxScroll)
+        .coerceAtMost((innerH - thumbH).toDouble()).coerceAtLeast(0.0).toInt()
+    drawSprite(SCROLLER_SPRITE, x, sby, SCROLL_BAR_W, thumbH)
 }

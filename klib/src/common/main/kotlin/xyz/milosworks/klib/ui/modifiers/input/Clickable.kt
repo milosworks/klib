@@ -1,13 +1,13 @@
 package xyz.milosworks.klib.ui.modifiers.input
 
 import androidx.compose.runtime.Stable
-import net.minecraft.Util
 import xyz.milosworks.klib.ui.interaction.MutableInteractionSource
 import xyz.milosworks.klib.ui.interaction.OngoingInteraction
 import xyz.milosworks.klib.ui.interaction.PressInteraction
 import xyz.milosworks.klib.ui.layout.LayoutNode
 import xyz.milosworks.klib.ui.layout.primitive.IntCoordinates
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
+import xyz.milosworks.klib.util.Util
 
 /** Milliseconds a press must be held to qualify as a long-click. */
 const val LONG_CLICK_THRESHOLD = 500

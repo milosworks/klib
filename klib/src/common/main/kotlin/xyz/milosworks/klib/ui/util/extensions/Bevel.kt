@@ -1,8 +1,8 @@
 package xyz.milosworks.klib.ui.util.extensions
 
-import net.minecraft.client.gui.GuiGraphics
 import xyz.milosworks.klib.ui.modifiers.core.DrawScope
 import xyz.milosworks.klib.ui.util.KColor
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 
 /**
  * The colors of a [bevel].
@@ -20,7 +20,7 @@ data class BevelColors(val surface: KColor, val inner: KColor, val shadow: KColo
  * @param shadowThickness The height of the shadow, in pixels. With `0` there is none.
  * @param press How many pixels it sinks, for when it is pressed. The bottom edge stays in its place.
  */
-fun GuiGraphics.bevel(
+fun GuiGraphicsExtractor.bevel(
     x: Int,
     y: Int,
     width: Int,

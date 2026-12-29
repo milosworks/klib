@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import dev.architectury.fluid.FluidStack
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.level.material.Fluids
 import xyz.milosworks.klib.ui.blockentity.observeProperty
 import xyz.milosworks.klib.ui.composables.basic.EnergyBar
@@ -19,6 +18,7 @@ import xyz.milosworks.klib.ui.layout.primitive.Arrangement
 import xyz.milosworks.klib.ui.layout.primitive.dp
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.layout.width
+import xyz.milosworks.klib.util.Identifier
 import xyz.milosworks.ktest.block.TestBlockEntity
 import xyz.milosworks.ktest.ui.CONTENT_WIDTH
 
@@ -55,7 +55,7 @@ internal fun IndicatorsSection() {
                 Text(Component.literal("Energy: ${energy ?: 0L}"), dropShadow = false, fontScale = 0.85f)
                 Text(Component.literal("Fluid: ${fluid ?: 0L} mB"), dropShadow = false, fontScale = 0.85f)
                 Icon(
-                    texture = ResourceLocation.parse("minecraft:textures/item/diamond.png"),
+                    texture = Identifier.parse("minecraft:textures/item/diamond.png"),
                     size = 16,
                     textureWidth = 16,
                     textureHeight = 16,

@@ -39,7 +39,7 @@ import xyz.milosworks.klib.ui.modifiers.core.Modifier
  * object RedRenderer : Renderer {
  *     override fun render(
  *         node: UINode, x: Int, y: Int,
- *         guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float,
+ *         guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float,
  *     ) {
  *         guiGraphics.fill(x, y, x + node.width, y + node.height, 0xFFFF0000.toInt())
  *     }

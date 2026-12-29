@@ -6,9 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
 import xyz.milosworks.klib.ui.base.UINode
 import xyz.milosworks.klib.ui.composables.basic.Text
 import xyz.milosworks.klib.ui.composables.basic.Texture
@@ -41,6 +39,8 @@ import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.theme.minSize
 import xyz.milosworks.klib.ui.util.extensions.drawPainter
 import xyz.milosworks.klib.ui.util.extensions.invoke
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
+import xyz.milosworks.klib.util.Identifier
 
 /** The looks for tabs that klib has. */
 object TabTextures {
@@ -288,7 +288,7 @@ data class TabSpec(
  * @property displayHeight Height it is drawn with, the same as the part of the file by default.
  */
 data class TabIcon(
-    val texture: ResourceLocation,
+    val texture: Identifier,
     val uOffset: Float = 0f,
     val vOffset: Float = 0f,
     val regionWidth: Int = 28,
@@ -401,7 +401,7 @@ fun Tab(
                     node: UINode,
                     x: Int,
                     y: Int,
-                    guiGraphics: GuiGraphics,
+                    guiGraphics: GuiGraphicsExtractor,
                     mouseX: Int,
                     mouseY: Int,
                     partialTick: Float,

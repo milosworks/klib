@@ -5,15 +5,15 @@ import mezz.jei.api.JeiPlugin
 import mezz.jei.api.gui.handlers.IGuiContainerHandler
 import mezz.jei.api.registration.IGuiHandlerRegistration
 import net.minecraft.client.renderer.Rect2i
-import net.minecraft.resources.ResourceLocation
 import xyz.milosworks.klib.KLib
 import xyz.milosworks.klib.ui.base.ComposeContainerScreen
+import xyz.milosworks.klib.util.Identifier
 import xyz.milosworks.klib.util.get
 
 /** Tells JEI what its item list has to leave free around a [ComposeContainerScreen]. */
 @JeiPlugin
 class KLibJeiPlugin : IModPlugin {
-    override fun getPluginUid(): ResourceLocation = KLib["recipe_viewer_exclusions"]
+    override fun getPluginUid(): Identifier = KLib["recipe_viewer_exclusions"]
 
     override fun registerGuiHandlers(registration: IGuiHandlerRegistration) {
         registration.addGenericGuiContainerHandler(ComposeContainerScreen::class.java, ExclusionHandler)

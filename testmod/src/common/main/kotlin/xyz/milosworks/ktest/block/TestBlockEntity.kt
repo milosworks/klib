@@ -1,12 +1,6 @@
 package xyz.milosworks.ktest.block
 
-import dev.architectury.registry.menu.ExtendedMenuProvider
-import earth.terrarium.common_storage_lib.item.util.ItemProvider
-import earth.terrarium.common_storage_lib.resources.item.ItemResource
-import earth.terrarium.common_storage_lib.storage.base.CommonStorage
 import net.minecraft.core.BlockPos
-import net.minecraft.core.Direction
-import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
@@ -15,6 +9,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.state.BlockState
 import xyz.milosworks.klib.block.entity.NBTBlockEntity
 import xyz.milosworks.klib.serialization.Sync
+import xyz.milosworks.ktest.BlockMenuProvider
 import xyz.milosworks.ktest.init.TBlockEntities
 import xyz.milosworks.ktest.ui.UIMenu
 
@@ -25,8 +20,8 @@ import xyz.milosworks.ktest.ui.UIMenu
  */
 class TestBlockEntity(pos: BlockPos, blockState: BlockState) :
     NBTBlockEntity(TBlockEntities.TEST, pos, blockState),
-    ExtendedMenuProvider,
-    ItemProvider.BlockEntity {
+    BlockMenuProvider,
+    ItemHolder {
 
     /** A text that you can change in the screen, with the text field and with some of the dialogs. */
     @Sync
@@ -45,18 +40,14 @@ class TestBlockEntity(pos: BlockPos, blockState: BlockState) :
     var fluid by longField()
 
     /** The 27 items of the block. Every group of slots of the screen uses them. */
-    val items by itemField(SLOT_COLUMNS * SLOT_ROWS)
-
-    override fun getItems(direction: Direction?): CommonStorage<ItemResource> = items
+    override val items by itemField(SLOT_COLUMNS * SLOT_ROWS)
 
     override fun createMenu(id: Int, inventory: Inventory, player: Player): AbstractContainerMenu =
         UIMenu(id, inventory, this)
 
     override fun getDisplayName(): Component = blockState.block.name
 
-    override fun saveExtraData(buf: FriendlyByteBuf) {
-        buf.writeBlockPos(blockPos)
-    }
+    override val menuPos: BlockPos get() = blockPos
 
     private var ticks = 0
 

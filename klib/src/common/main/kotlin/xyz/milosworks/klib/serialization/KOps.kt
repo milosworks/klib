@@ -374,11 +374,14 @@ object KOps {
 
     /** [DynamicOps] over knbt's [NbtTag]. */
     object Nbt : DynamicOps<NbtTag> {
-        override fun empty(): NbtTag? = null
+        // knbt has no tag for nothing, so it is this one and not any other empty compound
+        private val EMPTY: NbtTag = NbtCompound(emptyMap<String, NbtTag>())
 
-        override fun <U : Any> convertTo(outOps: DynamicOps<U>, input: NbtTag?): U {
+        override fun empty(): NbtTag = EMPTY
+
+        override fun <U : Any> convertTo(outOps: DynamicOps<U>, input: NbtTag): U {
+            if (input === EMPTY) return outOps.empty()
             return when (input) {
-                null -> outOps.empty()
                 is NbtByte -> outOps.createByte(input.value)
                 is NbtShort -> outOps.createShort(input.value)
                 is NbtInt -> outOps.createInt(input.value)
@@ -395,9 +398,13 @@ object KOps {
         }
 
         override fun getNumberValue(input: NbtTag): DataResult<Number> {
-            return input.toMinecraft.takeIf { it is NumericTag }
-                ?.let { DataResult.success((it as NumericTag).asNumber) }
+            return (input.toMinecraft as? NumericTag)
+                ?.let { DataResult.success(it.box()) }
                 ?: DataResult.error { "Not a number" }
+        }
+
+        override fun getBooleanValue(input: NbtTag): DataResult<Boolean> {
+            return getNumberValue(input).map { it.toByte() != 0.toByte() }
         }
 
         override fun createNumeric(i: Number): NbtTag {
@@ -444,31 +451,28 @@ object KOps {
         private operator fun NbtList.Companion.invoke(content: List<NbtTag>): NbtList<*> =
             ListTag().apply { addAll(content.map { it.toMinecraft }) }.fromMinecraft
 
-        override fun mergeToList(list: NbtTag?, value: NbtTag): DataResult<NbtTag> {
-            if (list !is NbtList<*> && list != empty())
+        override fun mergeToList(list: NbtTag, value: NbtTag): DataResult<NbtTag> {
+            if (list !is NbtList<*> && list !== EMPTY)
                 return DataResult.error({ "mergeToList called with not a list: $list" }, list)
-            if (list != empty()) {
-                return DataResult.success(NbtList(list!!.nbtList + value))
+            if (list is NbtList<*>) {
+                return DataResult.success(NbtList(list + value))
             }
             return DataResult.success(NbtList(listOf(value)))
         }
 
-        override fun mergeToList(list: NbtTag?, values: List<NbtTag>): DataResult<NbtTag> =
-            super.mergeToList(list ?: emptyList(), values)
+        override fun mergeToList(list: NbtTag, values: List<NbtTag>): DataResult<NbtTag> =
+            super.mergeToList(if (list === EMPTY) emptyList() else list, values)
 
-        override fun mergeToMap(map: NbtTag?, key: NbtTag, value: NbtTag): DataResult<NbtTag> {
-            if (map !is NbtCompound && map != empty())
+        override fun mergeToMap(map: NbtTag, key: NbtTag, value: NbtTag): DataResult<NbtTag> {
+            if (map !is NbtCompound)
                 return DataResult.error({ "mergeToMap called with not a map: $map" }, map)
             if (key !is NbtString)
                 return DataResult.error({ "key is not a string: $key" }, map)
-            if (map != empty()) {
-                return DataResult.success(NbtCompound(map!!.nbtCompound + mapOf(key.value to value)))
-            }
-            return DataResult.success(NbtCompound(mapOf(key.value to value)))
+            return DataResult.success(NbtCompound(map + mapOf(key.value to value)))
         }
 
-        override fun mergeToMap(map: NbtTag?, values: MapLike<NbtTag>): DataResult<NbtTag> =
-            super.mergeToMap(map ?: emptyMap(), values)
+        override fun mergeToMap(map: NbtTag, values: MapLike<NbtTag>): DataResult<NbtTag> =
+            super.mergeToMap(if (map === EMPTY) emptyMap() else map, values)
 
         override fun getMapValues(input: NbtTag): DataResult<Stream<Pair<NbtTag, NbtTag>>> {
             if (input !is NbtCompound) return DataResult.error { "Not an nbt compound: $input" }

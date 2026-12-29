@@ -5,8 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.mojang.math.Axis
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.util.Mth
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import xyz.milosworks.klib.ui.animation.AnimationSpec
@@ -26,8 +26,7 @@ import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.input.clickable
 import xyz.milosworks.klib.ui.modifiers.position.padding.padding
 import xyz.milosworks.klib.ui.util.KColor
-import xyz.milosworks.klib.ui.util.extensions.invoke
-import xyz.milosworks.klib.ui.util.extensions.pose
+import xyz.milosworks.klib.ui.util.extensions.*
 import xyz.milosworks.klib.util.minecraftClient
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -96,7 +95,7 @@ fun Collapsible(
                         node: UINode,
                         x: Int,
                         y: Int,
-                        guiGraphics: GuiGraphics,
+                        guiGraphics: GuiGraphicsExtractor,
                         mouseX: Int,
                         mouseY: Int,
                         partialTick: Float,
@@ -110,7 +109,7 @@ fun Collapsible(
                         node: UINode,
                         x: Int,
                         y: Int,
-                        guiGraphics: GuiGraphics,
+                        guiGraphics: GuiGraphicsExtractor,
                         mouseX: Int,
                         mouseY: Int,
                         partialTick: Float,
@@ -143,16 +142,14 @@ private fun CollapsibleArrow(isExpanded: Boolean) {
                 node: UINode,
                 x: Int,
                 y: Int,
-                guiGraphics: GuiGraphics,
+                guiGraphics: GuiGraphicsExtractor,
                 mouseX: Int,
                 mouseY: Int,
                 partialTick: Float,
             ) = guiGraphics {
                 pose {
-                    translate(x + node.width / 2f, y + node.height / 2f, 0f)
-                    mulPose(Axis.ZP.rotationDegrees(rotation))
-                    translate(-(x + node.width / 2f), -(y + node.height / 2f), 0f)
-                    drawString(minecraftClient.font, ">", x + 1, y, KColor.WHITE.argb)
+                    rotateAbout(rotation * Mth.DEG_TO_RAD, x + node.width / 2f, y + node.height / 2f)
+                    text(minecraftClient.font, ">", x + 1, y, KColor.WHITE.argb)
                 }
             }
         },

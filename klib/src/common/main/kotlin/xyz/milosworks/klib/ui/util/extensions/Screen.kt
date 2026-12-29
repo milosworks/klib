@@ -88,11 +88,9 @@ private fun dispatchHoverEvent(node: LayoutNode, type: PointerEventType, mouseX:
 @Suppress("NOTHING_TO_INLINE")
 internal inline fun Screen.processKeyEvent(
     node: LayoutNode,
-    keyCode: Int,
-    scanCode: Int,
-    modifiers: Int
+    key: KeyInput,
 ): KeyEvent {
-    val event = KeyEvent(keyCode, scanCode, modifiers)
+    val event = KeyEvent(key)
 
     processInputEvent(node, event) { currentNode, currentEvent ->
         currentNode.modifier.foldIn(Unit) { _, el ->
@@ -112,10 +110,9 @@ internal inline fun Screen.processKeyEvent(
 @Suppress("NOTHING_TO_INLINE")
 internal inline fun Screen.processCharEvent(
     node: LayoutNode,
-    codePoint: Char,
-    modifiers: Int
+    codePoint: Int,
 ): CharEvent {
-    val event = CharEvent(codePoint, modifiers)
+    val event = CharEvent(codePoint)
 
     processInputEvent(node, event) { currentNode, currentEvent ->
         currentNode.modifier.foldIn(Unit) { _, el ->

@@ -9,13 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
-import net.minecraft.Util
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.util.Mth
-import net.minecraft.util.StringUtil
-import org.lwjgl.glfw.GLFW
+import xyz.milosworks.klib.util.*
 import xyz.milosworks.klib.ui.layout.Layout
 import xyz.milosworks.klib.ui.layout.LayoutNode
 import xyz.milosworks.klib.ui.layout.measure.MeasureResult
@@ -34,7 +32,6 @@ import xyz.milosworks.klib.ui.modifiers.input.onKeyEvent
 import xyz.milosworks.klib.ui.modifiers.input.onPointerEvent
 import xyz.milosworks.klib.ui.modifiers.input.onScroll
 import xyz.milosworks.klib.ui.modifiers.position.padding.PaddingValues
-import xyz.milosworks.klib.util.minecraftClient
 import kotlin.math.max
 
 private const val CURSOR_BLINK_INTERVAL_MS = 300L
@@ -172,7 +169,7 @@ fun BasicTextField(
             if (cursorY + font.lineHeight > state.scrollY + innerHeight) {
                 state.scrollY = (cursorY + font.lineHeight - innerHeight).toDouble()
             }
-            state.scrollY = Mth.clamp(state.scrollY, 0.0, maxScroll.toDouble())
+            state.scrollY = state.scrollY.coerceIn(0.0, maxScroll.toDouble())
         }
     }
 
@@ -205,7 +202,7 @@ fun BasicTextField(
             .onKeyEvent { _, event ->
                 if (!enabled || !state.isFocused) return@onKeyEvent
                 // the first escape only leaves the field, the second one closes the screen
-                if (event.keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                if (event.isEscape) {
                     focusManager.clearFocus()
                     event.consume(true)
                     return@onKeyEvent
@@ -213,19 +210,19 @@ fun BasicTextField(
                 val current = latest()
                 var handled = true
                 val result = when {
-                    Screen.isSelectAll(event.keyCode) -> current.copy(selection = TextRange(0, current.text.length))
-                    Screen.isCopy(event.keyCode) -> {
+                    event.isSelectAll -> current.copy(selection = TextRange(0, current.text.length))
+                    event.isCopy -> {
                         if (!masked) Minecraft.getInstance().keyboardHandler.clipboard = current.selectedText
                         current
                     }
 
-                    Screen.isPaste(event.keyCode) && !readOnly -> handlePaste(current, maxLength, maxLines, singleLine)
-                    Screen.isCut(event.keyCode) && !readOnly && !masked -> {
+                    event.isPaste && !readOnly -> handlePaste(current, maxLength, maxLines, singleLine)
+                    event.isCut && !readOnly && !masked -> {
                         Minecraft.getInstance().keyboardHandler.clipboard = current.selectedText
                         deleteSelected(current)
                     }
 
-                    !singleLine && !readOnly && event.keyCode in listOf(257, 335) ->
+                    !singleLine && !readOnly && event.isConfirmation ->
                         if (current.text.lines().size < maxLines) insert(current, "\n") else current
 
                     else -> {
@@ -235,13 +232,13 @@ fun BasicTextField(
                     }
                 }
                 if (result != current) onValueChangeAndScroll(result)
-                if (handled || minecraftClient.options.keyInventory.matches(event.keyCode, 0)) event.consume(true)
+                if (handled || minecraftClient.options.keyInventory.matches(event.key)) event.consume(true)
             }
             .onCharTyped { _, event ->
-                if (enabled && !readOnly && state.isFocused && StringUtil.isAllowedChatCharacter(event.codePoint)) {
+                if (enabled && !readOnly && state.isFocused && isAllowedInChat(event.codePoint)) {
                     val current = latest()
                     if (current.text.length - current.selection.length < maxLength) {
-                        onValueChangeAndScroll(insert(current, event.codePoint.toString()))
+                        onValueChangeAndScroll(insert(current, buildString { appendCodePoint(event.codePoint) }))
                         event.consume(true)
                     }
                 }
@@ -256,7 +253,7 @@ fun BasicTextField(
                     val lX = event.mouseX - node.absoluteCoords.x - contentPadding.left
                     val lY = event.mouseY - node.absoluteCoords.y - contentPadding.top
                     val cur = findCursorPos(font, visualTransformation.filter(current.text), lX, lY, state, singleLine)
-                    val sel = if (Screen.hasShiftDown()) TextRange(current.selection.start, cur) else TextRange(cur)
+                    val sel = if (minecraftClient.hasShiftDown()) TextRange(current.selection.start, cur) else TextRange(cur)
                     onValueChangeAndScroll(current.copy(selection = sel))
                 }
                 event.consume()
@@ -266,13 +263,10 @@ fun BasicTextField(
                 if (state.isDraggingScrollbar) {
                     val contentH = shown.lines().size * font.lineHeight
                     val innerH = state.layoutInfo.height - contentPadding.top - contentPadding.bottom
-                    val thumbH = Mth.clamp((innerH * innerH) / contentH, 32, innerH)
+                    val thumbH = ((innerH * innerH) / contentH).coerceAtMost(innerH).coerceAtLeast(32)
                     val maxScroll = (contentH - innerH).coerceAtLeast(1)
-                    state.scrollY = Mth.clamp(
-                        state.scrollY + event.dragY * maxScroll.toDouble() / (innerH - thumbH),
-                        0.0,
-                        maxScroll.toDouble()
-                    )
+                    state.scrollY = (state.scrollY + event.dragY * maxScroll.toDouble() / (innerH - thumbH))
+                        .coerceIn(0.0, maxScroll.toDouble())
                 } else if (state.isFocused) {
                     val current = latest()
                     val lX = event.mouseX - node.absoluteCoords.x - contentPadding.left
@@ -287,7 +281,7 @@ fun BasicTextField(
                 val contentH = shown.lines().size * font.lineHeight
                 val innerH = state.layoutInfo.height - contentPadding.top - contentPadding.bottom
                 val maxScroll = (contentH - innerH).coerceAtLeast(0)
-                state.scrollY = Mth.clamp(state.scrollY - event.scrollY * font.lineHeight / 2.0, 0.0, maxScroll.toDouble())
+                state.scrollY = (state.scrollY - event.scrollY * font.lineHeight / 2.0).coerceIn(0.0, maxScroll.toDouble())
                 event.consume()
             },
     ) { content(state) }
@@ -343,19 +337,20 @@ private fun handlePaste(value: TextFieldValue, maxLength: Int, maxLines: Int, si
 
 private fun handleMovementKey(event: KeyEvent, value: TextFieldValue, singleLine: Boolean, readOnly: Boolean): TextFieldValue {
     if (readOnly) return when (event.keyCode) {
-        262, 263, 264, 265, 268, 269 -> moveKey(event, value, singleLine)
+        InputConstants.KEY_RIGHT, InputConstants.KEY_LEFT, InputConstants.KEY_DOWN, InputConstants.KEY_UP,
+        InputConstants.KEY_HOME, InputConstants.KEY_END -> moveKey(event, value, singleLine)
         else -> value
     }
     return moveKey(event, value, singleLine)
 }
 
 private fun moveKey(event: KeyEvent, value: TextFieldValue, singleLine: Boolean): TextFieldValue {
-    val shift = Screen.hasShiftDown()
-    val ctrl = Screen.hasControlDown()
+    val shift = event.hasShiftDown()
+    val ctrl = event.hasControlDown()
     val text = value.text
     val sel = value.selection
     return when (event.keyCode) {
-        GLFW.GLFW_KEY_BACKSPACE -> {
+        InputConstants.KEY_BACKSPACE -> {
             if (sel.length > 0) deleteSelected(value)
             else if (sel.start == 0) value
             else {
@@ -364,7 +359,7 @@ private fun moveKey(event: KeyEvent, value: TextFieldValue, singleLine: Boolean)
             }
         }
 
-        GLFW.GLFW_KEY_DELETE -> {
+        InputConstants.KEY_DELETE -> {
             if (sel.length > 0) deleteSelected(value)
             else if (sel.start == text.length) value
             else {
@@ -373,7 +368,7 @@ private fun moveKey(event: KeyEvent, value: TextFieldValue, singleLine: Boolean)
             }
         }
 
-        GLFW.GLFW_KEY_LEFT -> {
+        InputConstants.KEY_LEFT -> {
             val p = when {
                 ctrl -> findLastWord(text, sel.end)
                 shift || sel.isCollapsed -> (sel.end - 1).coerceAtLeast(0)
@@ -382,7 +377,7 @@ private fun moveKey(event: KeyEvent, value: TextFieldValue, singleLine: Boolean)
             value.copy(selection = if (shift) TextRange(sel.start, p) else TextRange(p))
         }
 
-        GLFW.GLFW_KEY_RIGHT -> {
+        InputConstants.KEY_RIGHT -> {
             val p = when {
                 ctrl -> findNextWord(text, sel.end)
                 shift || sel.isCollapsed -> (sel.end + 1).coerceAtMost(text.length)
@@ -391,16 +386,16 @@ private fun moveKey(event: KeyEvent, value: TextFieldValue, singleLine: Boolean)
             value.copy(selection = if (shift) TextRange(sel.start, p) else TextRange(p))
         }
 
-        GLFW.GLFW_KEY_UP -> if (!singleLine) moveVertical(value, -1, shift) else value
-        GLFW.GLFW_KEY_DOWN -> if (!singleLine) moveVertical(value, 1, shift) else value
+        InputConstants.KEY_UP -> if (!singleLine) moveVertical(value, -1, shift) else value
+        InputConstants.KEY_DOWN -> if (!singleLine) moveVertical(value, 1, shift) else value
 
-        GLFW.GLFW_KEY_HOME -> {
+        InputConstants.KEY_HOME -> {
             val nl = text.take(sel.end).lastIndexOf('\n')
             val ls = if (nl == -1) 0 else nl + 1
             value.copy(selection = if (shift) TextRange(sel.start, ls) else TextRange(ls))
         }
 
-        GLFW.GLFW_KEY_END -> {
+        InputConstants.KEY_END -> {
             val nl = text.indexOf('\n', sel.end)
             val le = if (nl == -1) text.length else nl
             value.copy(selection = if (shift) TextRange(sel.start, le) else TextRange(le))

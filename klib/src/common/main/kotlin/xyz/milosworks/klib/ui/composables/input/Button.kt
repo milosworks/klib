@@ -1,8 +1,6 @@
 package xyz.milosworks.klib.ui.composables.input
 
 import androidx.compose.runtime.*
-import kotlin.time.Duration.Companion.milliseconds
-import net.minecraft.client.gui.GuiGraphics
 import xyz.milosworks.klib.ui.animation.AnimationSpec
 import xyz.milosworks.klib.ui.animation.Easings
 import xyz.milosworks.klib.ui.animation.animateIntAsState
@@ -31,6 +29,8 @@ import xyz.milosworks.klib.ui.theme.ThemeVariants
 import xyz.milosworks.klib.ui.theme.minSize
 import xyz.milosworks.klib.ui.util.extensions.drawPainter
 import xyz.milosworks.klib.ui.util.extensions.invoke
+import xyz.milosworks.klib.util.GuiGraphicsExtractor
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Defaults used by [Button]. */
 object ButtonDefaults {
@@ -88,7 +88,7 @@ fun Button(
                     node: UINode,
                     x: Int,
                     y: Int,
-                    guiGraphics: GuiGraphics,
+                    guiGraphics: GuiGraphicsExtractor,
                     mouseX: Int,
                     mouseY: Int,
                     partialTick: Float

@@ -5,8 +5,8 @@ import net.minecraft.network.chat.Component
 import xyz.milosworks.klib.serialization.SerializationManager
 import xyz.milosworks.klib.serialization.serializers.SBlockPos
 import xyz.milosworks.klib.serialization.serializers.SFriendlyByteBuf
+import xyz.milosworks.klib.serialization.serializers.SIdentifier
 import xyz.milosworks.klib.serialization.serializers.SItemStack
-import xyz.milosworks.klib.serialization.serializers.SResourceLocation
 import xyz.milosworks.ktest.init.TChannels.CHANNEL
 
 object TPackets {
@@ -15,7 +15,7 @@ object TPackets {
         val str: String,
         val num: Int,
         val buf: SFriendlyByteBuf,
-        val loc: SResourceLocation,
+        val loc: SIdentifier,
         val com: SComponent,
         val pos: SBlockPos,
         val itemStack: SItemStack

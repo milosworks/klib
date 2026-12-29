@@ -1,8 +1,8 @@
 package xyz.milosworks.ktest.ui.bedrock
 
-import kotlin.math.roundToInt
 import xyz.milosworks.klib.ui.modifiers.core.DrawScope
 import xyz.milosworks.klib.ui.util.KColor
+import kotlin.math.roundToInt
 
 /**
  * Multiplies the red, the green and the blue by [factor], so more than `1f` makes the color lighter and less makes it

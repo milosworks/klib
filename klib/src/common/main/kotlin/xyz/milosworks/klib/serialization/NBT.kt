@@ -141,15 +141,15 @@ val NbtTag?.toMinecraft: Tag
     get() = when (this) {
         null -> EndTag.INSTANCE
         is NbtByte -> ByteTag.valueOf(value)
-        is NbtByteArray -> ByteArrayTag(this)
+        is NbtByteArray -> ByteArrayTag(toByteArray())
         is NbtCompound -> toMinecraft
         is NbtDouble -> DoubleTag.valueOf(value)
         is NbtFloat -> FloatTag.valueOf(value)
         is NbtInt -> IntTag.valueOf(value)
-        is NbtIntArray -> IntArrayTag(this)
+        is NbtIntArray -> IntArrayTag(toIntArray())
         is NbtList<*> -> toMinecraft
         is NbtLong -> LongTag.valueOf(value)
-        is NbtLongArray -> LongArrayTag(this)
+        is NbtLongArray -> LongArrayTag(toLongArray())
         is NbtShort -> ShortTag.valueOf(value)
         is NbtString -> StringTag.valueOf(value)
     }
@@ -168,7 +168,7 @@ val NbtList<*>.toMinecraft: ListTag
         this@toMinecraft.map {
             it.toMinecraft
         }.forEach {
-            add(it)
+            addAndUnwrap(it)
         }
     }
 
@@ -176,14 +176,14 @@ val NbtList<*>.toMinecraft: ListTag
 val Tag.fromMinecraft: NbtTag?
     get() = when (id.toInt()) {
         0 -> null
-        1 -> NbtByte((this as NumericTag).asByte)
-        2 -> NbtShort((this as NumericTag).asShort)
-        3 -> NbtInt((this as NumericTag).asInt)
-        4 -> NbtLong((this as NumericTag).asLong)
-        5 -> NbtFloat((this as NumericTag).asFloat)
-        6 -> NbtDouble((this as NumericTag).asDouble)
+        1 -> NbtByte((this as NumericTag).byteValue())
+        2 -> NbtShort((this as NumericTag).shortValue())
+        3 -> NbtInt((this as NumericTag).intValue())
+        4 -> NbtLong((this as NumericTag).longValue())
+        5 -> NbtFloat((this as NumericTag).floatValue())
+        6 -> NbtDouble((this as NumericTag).doubleValue())
         7 -> NbtByteArray((this as ByteArrayTag).asByteArray)
-        8 -> NbtString(this.asString)
+        8 -> NbtString((this as StringTag).value())
         9 -> (this as ListTag).fromMinecraft
         10 -> (this as CompoundTag).fromMinecraft
         11 -> NbtIntArray((this as IntArrayTag).asIntArray)
@@ -194,7 +194,7 @@ val Tag.fromMinecraft: NbtTag?
 /** Converts a Minecraft [CompoundTag] to the equivalent knbt [NbtCompound]. */
 val CompoundTag.fromMinecraft: NbtCompound
     get() = buildNbtCompound {
-        this@fromMinecraft.allKeys.associateWith {
+        this@fromMinecraft.keySet().associateWith {
             this@fromMinecraft[it]?.fromMinecraft
         }.forEach { (key, value) ->
             if (value != null)
@@ -202,9 +202,12 @@ val CompoundTag.fromMinecraft: NbtCompound
         }
     }
 
-/** Converts a Minecraft [ListTag] to the equivalent knbt [NbtList]. */
+/**
+ * Converts a Minecraft [ListTag] to the equivalent knbt [NbtList]. A knbt list only has one type of tag, so if this one
+ * has several, each one goes inside a compound, like the game does when it saves them.
+ */
 val ListTag.fromMinecraft: NbtList<*>
-    get() = when (elementType.toInt()) {
+    get() = when (elementType()) {
         0 -> buildNbtList<NbtByte> {}
         1 -> buildNbtList { forEach { add(it.fromMinecraft as NbtByte) } }
         2 -> buildNbtList { forEach { add(it.fromMinecraft as NbtShort) } }
@@ -215,8 +218,18 @@ val ListTag.fromMinecraft: NbtList<*>
         7 -> buildNbtList { forEach { add(it.fromMinecraft as NbtByteArray) } }
         8 -> buildNbtList { forEach { add(it.fromMinecraft as NbtString) } }
         9 -> buildNbtList<NbtList<*>> { forEach { add(it.fromMinecraft as NbtList<*>) } }
-        10 -> buildNbtList { forEach { add(it.fromMinecraft as NbtCompound) } }
+        10 -> buildNbtList { forEach { add(it.asCompoundElement()) } }
         11 -> buildNbtList { forEach { add(it.fromMinecraft as NbtIntArray) } }
         12 -> buildNbtList { forEach { add(it.fromMinecraft as NbtLongArray) } }
         else -> throw IllegalStateException("Unknown tag type: $this")
     }
+
+private fun ListTag.elementType(): Int {
+    val types = mapTo(mutableSetOf()) { it.id.toInt() }
+    return if (types.size > 1) 10 else types.firstOrNull() ?: 0
+}
+
+private fun Tag.asCompoundElement(): NbtCompound = when (val tag = fromMinecraft) {
+    is NbtCompound -> tag
+    else -> buildNbtCompound { put("", tag!!) }
+}

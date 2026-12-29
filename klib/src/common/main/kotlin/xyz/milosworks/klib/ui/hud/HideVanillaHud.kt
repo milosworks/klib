@@ -8,7 +8,7 @@ enum class VanillaHudPart {
     /** The slots with the items, also the one of the offhand. */
     Hotbar,
 
-    /** The experience bar with its level, and the jump bar that takes its place on a horse. */
+    /** The experience bar with its level, and what takes its place: the jump bar of a horse and the locator bar. */
     Experience,
 }
 

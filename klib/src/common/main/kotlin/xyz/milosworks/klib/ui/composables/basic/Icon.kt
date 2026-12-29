@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import xyz.milosworks.klib.ui.modifiers.core.Modifier
 import xyz.milosworks.klib.ui.modifiers.layout.size
 import xyz.milosworks.klib.ui.util.KColor
-import net.minecraft.resources.ResourceLocation
+import xyz.milosworks.klib.util.Identifier
 
 /**
  * A [Texture] with a fixed size, for icons. The part of the file to draw is chosen like in [Texture].
@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation
  */
 @Composable
 fun Icon(
-    texture: ResourceLocation,
+    texture: Identifier,
     size: Int = 16,
     uOffset: Float = 0f,
     vOffset: Float = 0f,
